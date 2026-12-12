@@ -10,5 +10,6 @@
 
 workflow: GitFlow/v1
 
-# Recognise plain "v1.2.3" tags in addition to "1.2.3".
-tag-prefix: '[vV]?'
+# Recognise plain "v1.2.3" tags in addition to "1.2.3" (GitVersion 7 layout).
+calculation:
+  tag-prefix: '[vV]?'

@@ -3,14 +3,14 @@
   "isRoot": true,
   "tools": {
     "gitversion.tool": {
-      "version": "6.8.2",
+      "version": "7.0.1",
       "commands": [
         "dotnet-gitversion"
       ],
       "rollForward": false
     },
     "dotnet-reportgenerator-globaltool": {
-      "version": "5.5.11",
+      "version": "5.6.3",
       "commands": [
         "reportgenerator"
       ],
