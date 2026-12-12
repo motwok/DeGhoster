@@ -28,7 +28,7 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PT
         if (!GetPropW(h, L"hot")) {
             SetPropW(h, L"hot", (HANDLE)1);
             InvalidateRect(h, nullptr, TRUE);
-            TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, h, 0};
+            TRACKMOUSEEVENT tme{ sizeof(tme), TME_LEAVE, h, 0 };
             TrackMouseEvent(&tme);
         }
     } else if (msg == WM_MOUSELEAVE) {
@@ -42,9 +42,7 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PT
 
 namespace ui {
 
-void EnableHover(HWND button)
-{ SetWindowSubclass(button, Proc, 1, 0); }
-bool IsHot(HWND button)
-{ return GetPropW(button, L"hot") != nullptr; }
+void EnableHover(HWND button) { SetWindowSubclass(button, Proc, 1, 0); }
+bool IsHot(HWND button) { return GetPropW(button, L"hot") != nullptr; }
 
 } // namespace ui

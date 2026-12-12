@@ -298,9 +298,8 @@ run has to be repeated. Check locally before pushing with
 Windows jobs share the set-up and build steps of
 [`.github/actions/setup`](../.github/actions/setup/action.yml):
 
-- **Checks** (`ubuntu-latest`) â†’ `tools\check-sources.ps1` (license header, no raw
-  non-ASCII characters in code, string catalogs with the same ids) and `clang-format`
-  (version pinned in the workflow, style in `.clang-format`) on every C++ file.
+- **Checks** (`ubuntu-latest`) → `tools\check-sources.ps1` (license header, no raw
+  non-ASCII characters in code, string catalogs with the same ids).
 
 - **Pull requests to `master`** and **pushes to `master`** → full x86 + x64 build, the
   ZIP + MSI, **and the integration tests**, with the ZIP/MSI uploaded as workflow

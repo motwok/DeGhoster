@@ -29,7 +29,8 @@
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
 {
     int autostartExit = 0;
-    if (autostart::handleCommandLine(&autostartExit)) return autostartExit;
+    if (autostart::handleCommandLine(&autostartExit))
+        return autostartExit;
 
     // --quit: close a running instance and wait until it and its injector helpers
     // are gone, so the files they hold open can be replaced. Deliberately handled
@@ -60,7 +61,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
     // not allowed to open, typically one running elevated. That is still "already
     // running": treating the null handle as "first instance" started a second tray
     // icon and a second engine fighting over the same windows.
-    const bool alreadyRunning = instanceMutex ? (mutexErr == ERROR_ALREADY_EXISTS) : (mutexErr == ERROR_ACCESS_DENIED);
+    const bool alreadyRunning = instanceMutex ? (mutexErr == ERROR_ALREADY_EXISTS)
+                                              : (mutexErr == ERROR_ACCESS_DENIED);
     if (alreadyRunning) {
         MainWindow::activateExisting();
         return 0;
@@ -84,8 +86,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
 
     loc::init();
     gfx::GdiPlus gdiplus;
-    INITCOMMONCONTROLSEX icc{sizeof(icc),
-                             ICC_LISTVIEW_CLASSES | ICC_LINK_CLASS | ICC_BAR_CLASSES | ICC_STANDARD_CLASSES};
+    INITCOMMONCONTROLSEX icc{ sizeof(icc),
+        ICC_LISTVIEW_CLASSES | ICC_LINK_CLASS | ICC_BAR_CLASSES | ICC_STANDARD_CLASSES };
     InitCommonControlsEx(&icc);
 
     MainWindow window;

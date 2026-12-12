@@ -25,14 +25,14 @@
 
 namespace {
 
-constexpr wchar_t kClass[] = L"Chrome_WidgetWin_1"; // the ghost (must match)
+constexpr wchar_t kClass[]     = L"Chrome_WidgetWin_1";   // the ghost (must match)
 constexpr wchar_t kSinkClass[] = L"DeGhosterClickSink";
 
 // --sink mode state: an opaque window that counts the clicks it receives and
 // reflects the count in its title ("<base> CLICKS=N") so a harness can prove
 // whether clicks reach it through (or are eaten above) it.
-bool g_sink = false;
-int g_clicks = 0;
+bool           g_sink = false;
+int            g_clicks = 0;
 const wchar_t* g_baseTitle = L"";
 
 LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
@@ -48,24 +48,20 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         break;
     case WM_PAINT:
         if (g_sink) {
-            PAINTSTRUCT ps;
-            HDC dc = BeginPaint(h, &ps);
-            RECT rc;
-            GetClientRect(h, &rc);
+            PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps);
+            RECT rc; GetClientRect(h, &rc);
             HBRUSH b = CreateSolidBrush(RGB(30, 120, 200));
-            FillRect(dc, &rc, b);
-            DeleteObject(b);
+            FillRect(dc, &rc, b); DeleteObject(b);
             EndPaint(h, &ps);
             return 0;
         }
         break;
     case WM_TIMER:
-        if (wp == 1) {
-            DestroyWindow(h);
-            return 0;
-        }
+        if (wp == 1) { DestroyWindow(h); return 0; }
         break;
-    case WM_DESTROY: PostQuitMessage(0); return 0;
+    case WM_DESTROY:
+        PostQuitMessage(0);
+        return 0;
     }
     return DefWindowProcW(h, msg, wp, lp);
 }
@@ -96,20 +92,20 @@ const wchar_t* argStr(int argc, wchar_t** argv, const wchar_t* name, const wchar
 int wmain(int argc, wchar_t** argv)
 {
     const wchar_t* title = argStr(argc, argv, L"--title", L"DeGhoster-GhostSim");
-    long timeoutSec = argLong(argc, argv, L"--timeout", 60);
-    long x = argLong(argc, argv, L"--x", 100);
-    long y = argLong(argc, argv, L"--y", 100);
-    long alpha = argLong(argc, argv, L"--alpha", 0);
-    bool redir = argFlag(argc, argv, L"--redir"); // opt OUT of NOREDIRECTIONBITMAP (then it's click-through)
-    g_sink = argFlag(argc, argv, L"--sink");
-    g_baseTitle = title;
+    long timeoutSec      = argLong(argc, argv, L"--timeout", 60);
+    long x               = argLong(argc, argv, L"--x", 100);
+    long y               = argLong(argc, argv, L"--y", 100);
+    long alpha           = argLong(argc, argv, L"--alpha", 0);
+    bool redir           = argFlag(argc, argv, L"--redir");      // opt OUT of NOREDIRECTIONBITMAP (then it's click-through)
+    g_sink               = argFlag(argc, argv, L"--sink");
+    g_baseTitle          = title;
 
     HINSTANCE inst = GetModuleHandleW(nullptr);
     const wchar_t* cls = g_sink ? kSinkClass : kClass;
 
-    WNDCLASSEXW wc{sizeof(wc)};
-    wc.lpfnWndProc = WndProc;
-    wc.hInstance = inst;
+    WNDCLASSEXW wc{ sizeof(wc) };
+    wc.lpfnWndProc   = WndProc;
+    wc.hInstance     = inst;
     wc.lpszClassName = cls;
     if (!RegisterClassExW(&wc)) {
         wprintf(L"ERROR: RegisterClassEx failed (%lu)\n", GetLastError());
@@ -122,8 +118,9 @@ int wmain(int argc, wchar_t** argv)
     // doesn't apply, so the window stays invisible AND hit-testable (it eats
     // clicks). Pass --redir to drop it (then an alpha-0 ghost is click-through).
     DWORD exStyle = g_sink ? 0 : WS_EX_LAYERED;
-    if (!redir && !g_sink) exStyle |= 0x00200000; // WS_EX_NOREDIRECTIONBITMAP
-    HWND h = CreateWindowExW(exStyle, cls, title, WS_POPUP, (int)x, (int)y, 320, 200, nullptr, nullptr, inst, nullptr);
+    if (!redir && !g_sink) exStyle |= 0x00200000;   // WS_EX_NOREDIRECTIONBITMAP
+    HWND h = CreateWindowExW(exStyle, cls, title, WS_POPUP,
+                             (int)x, (int)y, 320, 200, nullptr, nullptr, inst, nullptr);
     if (!h) {
         wprintf(L"ERROR: CreateWindowEx failed (%lu)\n", GetLastError());
         return 2;

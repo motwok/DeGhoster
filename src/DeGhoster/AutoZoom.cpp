@@ -23,7 +23,7 @@ void AutoZoom::observe(uint64_t key, int visibleHeight, ULONGLONG now)
 {
     if (haveCur_) {
         const ULONGLONG dt = now > last_ ? now - last_ : 0;
-        if (dt) spans_.push_back({cur_, now, std::min(dt, kMaxCreditMs)});
+        if (dt) spans_.push_back({ cur_, now, std::min(dt, kMaxCreditMs) });
     }
     if (visibleHeight > 0) heights_[key] = visibleHeight;
     cur_ = key;
@@ -42,10 +42,7 @@ void AutoZoom::observe(uint64_t key, int visibleHeight, ULONGLONG now)
     // The first visible picture is the reference until another one has clearly
     // been on screen longer.
     if (!haveRef_ || !visible(ref_)) {
-        if (visible(key)) {
-            ref_ = key;
-            haveRef_ = true;
-        }
+        if (visible(key)) { ref_ = key; haveRef_ = true; }
         return;
     }
 
@@ -57,10 +54,7 @@ void AutoZoom::observe(uint64_t key, int visibleHeight, ULONGLONG now)
     uint64_t best = ref_;
     ULONGLONG bestMs = shown[ref_];
     for (auto& kv : shown)
-        if (visible(kv.first) && kv.second > bestMs) {
-            best = kv.first;
-            bestMs = kv.second;
-        }
+        if (visible(kv.first) && kv.second > bestMs) { best = kv.first; bestMs = kv.second; }
     if (best != ref_ && bestMs > shown[ref_] * kHysteresis) ref_ = best;
 }
 
@@ -68,7 +62,7 @@ void AutoZoom::pause(ULONGLONG now)
 {
     if (!haveCur_) return;
     const ULONGLONG dt = now > last_ ? now - last_ : 0;
-    if (dt) spans_.push_back({cur_, now, std::min(dt, kMaxCreditMs)});
+    if (dt) spans_.push_back({ cur_, now, std::min(dt, kMaxCreditMs) });
     haveCur_ = false;
 }
 

@@ -35,14 +35,12 @@ constexpr wchar_t kClass[] = L"DeGhosterSettingsWindow";
 constexpr DWORD kStyle = WS_CAPTION | WS_SYSMENU;
 constexpr DWORD kExStyleBase = WS_EX_DLGMODALFRAME;
 
-UINT TextFlags()
-{ return DT_NOPREFIX | (loc::isRtl() ? DT_RTLREADING : 0); }
-} // namespace
+UINT TextFlags() { return DT_NOPREFIX | (loc::isRtl() ? DT_RTLREADING : 0); }
+}
 
 HWND SettingsWindow::s_active = nullptr;
 
-HWND SettingsWindow::ActiveHandle()
-{ return s_active; }
+HWND SettingsWindow::ActiveHandle() { return s_active; }
 
 void SettingsWindow::Sync()
 {
@@ -60,7 +58,7 @@ void SettingsWindow::Show(HINSTANCE inst, HWND owner, const Theme& theme, UINT d
 
     static bool registered = false;
     if (!registered) {
-        WNDCLASSEXW wc{sizeof(wc)};
+        WNDCLASSEXW wc{ sizeof(wc) };
         wc.lpfnWndProc = WndProc;
         wc.hInstance = inst;
         wc.hIcon = (HICON)LoadImageW(inst, MAKEINTRESOURCEW(IDI_APP), IMAGE_ICON, 0, 0, LR_DEFAULTSIZE);
@@ -78,34 +76,33 @@ void SettingsWindow::Show(HINSTANCE inst, HWND owner, const Theme& theme, UINT d
     self->applyDpiAssets();
     const SIZE client = self->measure();
 
-    RECT wr{0, 0, client.cx, client.cy};
+    RECT wr{ 0, 0, client.cx, client.cy };
     AdjustWindowRectExForDpi(&wr, kStyle, FALSE, kExStyleBase, dpi);
     int ww = wr.right - wr.left, wh = wr.bottom - wr.top;
 
     // Same placement as the About window: centred on a visible owner, otherwise
     // on the owner's monitor, and always fully inside that monitor's work area.
     HMONITOR mon = MonitorFromWindow(owner, MONITOR_DEFAULTTONEAREST);
-    MONITORINFO mi{sizeof(mi)};
+    MONITORINFO mi{ sizeof(mi) };
     GetMonitorInfoW(mon, &mi);
     RECT area = mi.rcWork, o;
-    if (!IsIconic(owner) && IsWindowVisible(owner) && GetWindowRect(owner, &o) && o.right > o.left && o.left > -30000)
+    if (!IsIconic(owner) && IsWindowVisible(owner) && GetWindowRect(owner, &o) &&
+        o.right > o.left && o.left > -30000)
         area = o;
     int x = area.left + ((area.right - area.left) - ww) / 2;
     int y = area.top + ((area.bottom - area.top) - wh) / 2;
-    if (x + ww > mi.rcWork.right) x = mi.rcWork.right - ww;
+    if (x + ww > mi.rcWork.right)  x = mi.rcWork.right - ww;
     if (y + wh > mi.rcWork.bottom) y = mi.rcWork.bottom - wh;
     if (x < mi.rcWork.left) x = mi.rcWork.left;
-    if (y < mi.rcWork.top) y = mi.rcWork.top;
+    if (y < mi.rcWork.top)  y = mi.rcWork.top;
 
     DWORD ex = kExStyleBase | (loc::isRtl() ? WS_EX_LAYOUTRTL : 0);
-    HWND h = CreateWindowExW(ex, kClass, loc::t(IDS_SETTINGS_TITLE), kStyle, x, y, ww, wh, owner, nullptr, inst, self);
-    if (!h) {
-        delete self;
-        return;
-    }
+    HWND h = CreateWindowExW(ex, kClass, loc::t(IDS_SETTINGS_TITLE), kStyle,
+                             x, y, ww, wh, owner, nullptr, inst, self);
+    if (!h) { delete self; return; }
 
     ApplyDarkTitleBar(h, theme.dark);
-    int corner = 2; // DWMWCP_ROUND (Win11; ignored on Win10)
+    int corner = 2;   // DWMWCP_ROUND (Win11; ignored on Win10)
     DwmSetWindowAttribute(h, DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(corner));
     ShowWindow(h, SW_SHOW);
     UpdateWindow(h);
@@ -139,13 +136,13 @@ void SettingsWindow::applyDpiAssets()
 {
     if (uiFont_) DeleteObject(uiFont_);
     if (titleFont_) DeleteObject(titleFont_);
-    uiFont_ =
-        CreateFontW(-MulDiv(9, dpi_, 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
-    titleFont_ = CreateFontW(-MulDiv(11, dpi_, 72), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-                             OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE,
-                             L"Segoe UI");
-    for (HWND c : {auto_, zoom_, close_})
+    uiFont_ = CreateFontW(-MulDiv(9, dpi_, 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                          DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                          DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+    titleFont_ = CreateFontW(-MulDiv(11, dpi_, 72), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+                             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                             DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+    for (HWND c : { auto_, zoom_, close_ })
         if (c) SendMessageW(c, WM_SETFONT, (WPARAM)uiFont_, TRUE);
 }
 
@@ -153,7 +150,7 @@ void SettingsWindow::applyTheme()
 {
     if (brush_) DeleteObject(brush_);
     brush_ = CreateSolidBrush(theme_.back);
-    for (HWND c : {auto_, zoom_})
+    for (HWND c : { auto_, zoom_ })
         if (c) SendMessageW(c, ui::CTL_SETTHEME, 0, (LPARAM)&theme_);
     if (hwnd_) {
         ApplyDarkTitleBar(hwnd_, theme_.dark);
@@ -166,47 +163,47 @@ SIZE SettingsWindow::measure()
     HDC dc = GetDC(nullptr);
     auto extent = [&](HFONT f, const wchar_t* t) {
         HFONT of = (HFONT)SelectObject(dc, f);
-        RECT r{0, 0, 0, 0};
+        RECT r{ 0, 0, 0, 0 };
         DrawTextW(dc, t, -1, &r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
         SelectObject(dc, of);
-        return SIZE{r.right - r.left, r.bottom - r.top};
+        return SIZE{ r.right - r.left, r.bottom - r.top };
     };
     const SIZE section = extent(titleFont_, loc::t(IDS_SETTINGS_CURSOR_SECTION));
-    const SIZE autoSz = extent(uiFont_, loc::t(IDS_SETTINGS_AUTO));
-    const SIZE zoom = extent(uiFont_, loc::t(IDS_SETTINGS_ZOOM));
-    const SIZE close = extent(uiFont_, loc::t(IDS_SETTINGS_CLOSE));
+    const SIZE autoSz  = extent(uiFont_, loc::t(IDS_SETTINGS_AUTO));
+    const SIZE zoom    = extent(uiFont_, loc::t(IDS_SETTINGS_ZOOM));
+    const SIZE close   = extent(uiFont_, loc::t(IDS_SETTINGS_CLOSE));
 
     // The content grows with long translations, but never past the monitor.
     const int pad = S(24);
-    int content = std::max({S(380), (int)section.cx, S(40 + 3 + 10 + 12) + (int)autoSz.cx, (int)zoom.cx});
-    MONITORINFO mi{sizeof(mi)};
+    int content = std::max({ S(380), (int)section.cx, S(40 + 3 + 10 + 12) + (int)autoSz.cx, (int)zoom.cx });
+    MONITORINFO mi{ sizeof(mi) };
     GetMonitorInfoW(MonitorFromWindow(hwnd_ ? hwnd_ : owner_, MONITOR_DEFAULTTONEAREST), &mi);
     content = std::min(content, (int)(mi.rcWork.right - mi.rcWork.left) - 2 * pad - S(40));
 
     int y = S(20);
-    rcSection_ = {pad, y, pad + content, y + section.cy};
+    rcSection_ = { pad, y, pad + content, y + section.cy };
     y += section.cy + S(12);
     const int autoH = std::max(S(32), (int)autoSz.cy + S(8));
-    rcAuto_ = {pad, y, pad + content, y + autoH};
+    rcAuto_ = { pad, y, pad + content, y + autoH };
     y += autoH + S(12);
-    rcZoomLabel_ = {pad, y, pad + content, y + zoom.cy};
+    rcZoomLabel_ = { pad, y, pad + content, y + zoom.cy };
     y += zoom.cy + S(4);
-    rcZoom_ = {pad, y, pad + content, y + S(32)};
+    rcZoom_ = { pad, y, pad + content, y + S(32) };
     y += S(32) + S(12);
 
     HFONT of = (HFONT)SelectObject(dc, uiFont_);
-    RECT hint{0, 0, content, 0};
+    RECT hint{ 0, 0, content, 0 };
     DrawTextW(dc, loc::t(IDS_SETTINGS_HINT), -1, &hint, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
     SelectObject(dc, of);
-    rcHint_ = {pad, y, pad + content, y + (hint.bottom - hint.top)};
+    rcHint_ = { pad, y, pad + content, y + (hint.bottom - hint.top) };
     y += (hint.bottom - hint.top) + S(20);
 
     const int closeW = std::max(S(88), (int)close.cx + S(24));
-    rcClose_ = {pad + content - closeW, y, pad + content, y + S(32)};
+    rcClose_ = { pad + content - closeW, y, pad + content, y + S(32) };
     y += S(32) + S(20);
 
     ReleaseDC(nullptr, dc);
-    return SIZE{content + 2 * pad, y};
+    return SIZE{ content + 2 * pad, y };
 }
 
 void SettingsWindow::layout()
@@ -222,12 +219,15 @@ void SettingsWindow::layout()
 void SettingsWindow::createControls()
 {
     HINSTANCE inst = (HINSTANCE)GetWindowLongPtrW(hwnd_, GWLP_HINSTANCE);
-    auto_ = CreateWindowExW(0, ui::kToggleClass, loc::t(IDS_SETTINGS_AUTO), WS_CHILD | WS_VISIBLE | WS_TABSTOP, 0, 0, 0,
-                            0, hwnd_, (HMENU)(UINT_PTR)IDC_CURSOR_AUTO, inst, nullptr);
-    zoom_ = CreateWindowExW(0, ui::kSliderClass, loc::t(IDS_SETTINGS_ZOOM), WS_CHILD | WS_VISIBLE | WS_TABSTOP, 0, 0, 0,
-                            0, hwnd_, (HMENU)(UINT_PTR)IDC_CURSOR_ZOOM, inst, nullptr);
-    close_ = CreateWindowW(L"BUTTON", loc::t(IDS_SETTINGS_CLOSE), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, 0,
-                           0, 0, 0, hwnd_, (HMENU)(UINT_PTR)IDC_CLOSE, inst, nullptr);
+    auto_ = CreateWindowExW(0, ui::kToggleClass, loc::t(IDS_SETTINGS_AUTO),
+                            WS_CHILD | WS_VISIBLE | WS_TABSTOP, 0, 0, 0, 0,
+                            hwnd_, (HMENU)(UINT_PTR)IDC_CURSOR_AUTO, inst, nullptr);
+    zoom_ = CreateWindowExW(0, ui::kSliderClass, loc::t(IDS_SETTINGS_ZOOM),
+                            WS_CHILD | WS_VISIBLE | WS_TABSTOP, 0, 0, 0, 0,
+                            hwnd_, (HMENU)(UINT_PTR)IDC_CURSOR_ZOOM, inst, nullptr);
+    close_ = CreateWindowW(L"BUTTON", loc::t(IDS_SETTINGS_CLOSE),
+                           WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, 0, 0, 0, 0,
+                           hwnd_, (HMENU)(UINT_PTR)IDC_CLOSE, inst, nullptr);
     SendMessageW(zoom_, ui::SLM_SETRANGE, Settings::kZoomMin, Settings::kZoomMax);
     SendMessageW(zoom_, ui::SLM_SETSTEP, Settings::kZoomStep, 5 * Settings::kZoomStep);
     ui::EnableHover(close_);
@@ -255,8 +255,7 @@ void SettingsWindow::sync()
 
 void SettingsWindow::paint(HDC hdc)
 {
-    RECT rc;
-    GetClientRect(hwnd_, &rc);
+    RECT rc; GetClientRect(hwnd_, &rc);
     FillRect(hdc, &rc, brush_);
     SetBkMode(hdc, TRANSPARENT);
 
@@ -280,11 +279,9 @@ void SettingsWindow::drawCloseButton(const DRAWITEMSTRUCT* d)
 {
     bool active = ui::IsHot(d->hwndItem) || (d->itemState & ODS_SELECTED);
     HBRUSH b = CreateSolidBrush(active ? theme_.rowAlt : theme_.panel);
-    FillRect(d->hDC, &d->rcItem, b);
-    DeleteObject(b);
+    FillRect(d->hDC, &d->rcItem, b); DeleteObject(b);
     HBRUSH bd = CreateSolidBrush(theme_.foreDim);
-    FrameRect(d->hDC, &d->rcItem, bd);
-    DeleteObject(bd);
+    FrameRect(d->hDC, &d->rcItem, bd); DeleteObject(bd);
     SetBkMode(d->hDC, TRANSPARENT);
     SetTextColor(d->hDC, theme_.fore);
     HFONT of = (HFONT)SelectObject(d->hDC, uiFont_);
@@ -301,7 +298,9 @@ void SettingsWindow::drawCloseButton(const DRAWITEMSTRUCT* d)
 LRESULT SettingsWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
-    case WM_CREATE: createControls(); return 0;
+    case WM_CREATE:
+        createControls();
+        return 0;
 
     case WM_DPICHANGED: {
         // Per-monitor v2: fonts, control sizes and the window itself follow the
@@ -310,7 +309,7 @@ LRESULT SettingsWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         dpi_ = HIWORD(wp);
         applyDpiAssets();
         const SIZE client = measure();
-        RECT wr{0, 0, client.cx, client.cy};
+        RECT wr{ 0, 0, client.cx, client.cy };
         AdjustWindowRectExForDpi(&wr, kStyle, FALSE, (DWORD)GetWindowLongW(hwnd_, GWL_EXSTYLE), dpi_);
         const RECT* p = (const RECT*)lp;
         SetWindowPos(hwnd_, nullptr, p->left, p->top, wr.right - wr.left, wr.bottom - wr.top,
@@ -328,14 +327,12 @@ LRESULT SettingsWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         return 0;
 
     case WM_ERASEBKGND: {
-        RECT rc;
-        GetClientRect(hwnd_, &rc);
+        RECT rc; GetClientRect(hwnd_, &rc);
         FillRect((HDC)wp, &rc, brush_);
         return 1;
     }
     case WM_PAINT: {
-        PAINTSTRUCT ps;
-        HDC hdc = BeginPaint(hwnd_, &ps);
+        PAINTSTRUCT ps; HDC hdc = BeginPaint(hwnd_, &ps);
         paint(hdc);
         EndPaint(hwnd_, &ps);
         return 0;
@@ -362,7 +359,7 @@ LRESULT SettingsWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
             return 0;
         case IDC_CLOSE:
         case IDOK:
-        case IDCANCEL: // Esc, via IsDialogMessage
+        case IDCANCEL:   // Esc, via IsDialogMessage
             DestroyWindow(hwnd_);
             return 0;
         }
@@ -370,18 +367,9 @@ LRESULT SettingsWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
 
     case WM_CLOSE: DestroyWindow(hwnd_); return 0;
     case WM_DESTROY:
-        if (brush_) {
-            DeleteObject(brush_);
-            brush_ = nullptr;
-        }
-        if (uiFont_) {
-            DeleteObject(uiFont_);
-            uiFont_ = nullptr;
-        }
-        if (titleFont_) {
-            DeleteObject(titleFont_);
-            titleFont_ = nullptr;
-        }
+        if (brush_) { DeleteObject(brush_); brush_ = nullptr; }
+        if (uiFont_) { DeleteObject(uiFont_); uiFont_ = nullptr; }
+        if (titleFont_) { DeleteObject(titleFont_); titleFont_ = nullptr; }
         return 0;
     }
     return DefWindowProcW(hwnd_, msg, wp, lp);

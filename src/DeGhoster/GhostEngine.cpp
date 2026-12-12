@@ -18,10 +18,10 @@
 #include "GhostEngine.h"
 #include "Settings.h"
 #include "ProcessUtil.h"
-#include "CursorOverlay.h" // IsAnyDeskClass
+#include "CursorOverlay.h"   // IsAnyDeskClass
 
-#include <dwmapi.h> // must precede Hook.h: DWMWA_CLOAKED is an SDK enum here
-#include "Hook.h"   // DGH_CLOAK / DGH_UNCLOAK
+#include <dwmapi.h>          // must precede Hook.h: DWMWA_CLOAKED is an SDK enum here
+#include "Hook.h"            // DGH_CLOAK / DGH_UNCLOAK
 #include <algorithm>
 #include <vector>
 
@@ -45,9 +45,7 @@ bool IsBlocker(HWND h, bool ignoreCloak = false, bool ignoreVisible = false)
     LONG ex = GetWindowLongW(h, GWL_EXSTYLE);
     if (!(ex & WS_EX_LAYERED) || (ex & WS_EX_TRANSPARENT)) return false;
 
-    BYTE alpha = 255;
-    COLORREF cr = 0;
-    DWORD flags = 0;
+    BYTE alpha = 255; COLORREF cr = 0; DWORD flags = 0;
     if (!GetLayeredWindowAttributes(h, &cr, &alpha, &flags)) return false;
     if (!(flags & LWA_ALPHA) || alpha != 0) return false;
 
@@ -63,7 +61,8 @@ bool IsBlocker(HWND h, bool ignoreCloak = false, bool ignoreVisible = false)
 
     if (!ignoreCloak) {
         int cloak = 0;
-        if (DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloak, sizeof(cloak)) != S_OK || cloak != 0) return false;
+        if (DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloak, sizeof(cloak)) != S_OK || cloak != 0)
+            return false;
     }
     return true;
 }
@@ -81,14 +80,11 @@ bool IsAnyDeskWindow(HWND h)
 bool HasRdpInput(HWND top)
 {
     bool found = false;
-    EnumChildWindows(
-        top,
-        [](HWND h, LPARAM lp) -> BOOL {
-            if (!CursorOverlay::IsRdpInputWindow(h)) return TRUE;
-            *reinterpret_cast<bool*>(lp) = true;
-            return FALSE;
-        },
-        (LPARAM)&found);
+    EnumChildWindows(top, [](HWND h, LPARAM lp) -> BOOL {
+        if (!CursorOverlay::IsRdpInputWindow(h)) return TRUE;
+        *reinterpret_cast<bool*>(lp) = true;
+        return FALSE;
+    }, (LPARAM)&found);
     return found;
 }
 
@@ -145,22 +141,17 @@ void GhostEngine::start(HWND host)
     s_instance = this;
     hooksLoaded_ = hooks_.load(proc::ExeDir());
 
-    EnumWindows(
-        [](HWND h, LPARAM) -> BOOL {
-            s_instance->handleCandidate(h, /*deep*/ true);
-            return TRUE;
-        },
-        0);
+    EnumWindows([](HWND h, LPARAM) -> BOOL { s_instance->handleCandidate(h, /*deep*/ true); return TRUE; }, 0);
 
     // CREATE..HIDE: HIDE only updates the "hidden" mark of a tracked window.
-    we1_ = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE, nullptr, winEventThunk, 0, 0,
-                           WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-    we2_ = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, winEventThunk, 0, 0,
-                           WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+    we1_ = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE, nullptr, winEventThunk,
+                           0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+    we2_ = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, winEventThunk,
+                           0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
     // NAMECHANGE: a tracked window's title, shown in the list and the tray menu,
     // follows the window (a session name, an unread count).
-    we3_ = SetWinEventHook(EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_NAMECHANGE, nullptr, winEventThunk, 0, 0,
-                           WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+    we3_ = SetWinEventHook(EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_NAMECHANGE, nullptr, winEventThunk,
+                           0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
 }
 
 void GhostEngine::stop(DWORD uncloakBudgetMs)
@@ -170,9 +161,9 @@ void GhostEngine::stop(DWORD uncloakBudgetMs)
     if (we3_) UnhookWinEvent(we3_);
     we1_ = we2_ = we3_ = nullptr;
 
-    pending_.clear();                   // nothing may re-post a cloak now
-    uncloakAllAndWait(uncloakBudgetMs); // must precede removeAll(): the hook
-                                        // has to still be installed to act
+    pending_.clear();                       // nothing may re-post a cloak now
+    uncloakAllAndWait(uncloakBudgetMs);     // must precede removeAll(): the hook
+                                            // has to still be installed to act
     hooks_.removeAll();
     s_instance = nullptr;
 }
@@ -184,7 +175,8 @@ void GhostEngine::uncloakAllAndWait(DWORD budgetMs)
     std::vector<HWND> waiting;
     waiting.reserve(cloaked_.size());
     for (HWND h : cloaked_)
-        if (IsWindow(h) && PostMessageW(h, DGH_UNCLOAK, 0, 0)) waiting.push_back(h);
+        if (IsWindow(h) && PostMessageW(h, DGH_UNCLOAK, 0, 0))
+            waiting.push_back(h);
 
     // Wait on the observable DWM state rather than the hook's WM_DGH_UNCLOAKED
     // reply: stop() runs inside WM_DESTROY/WM_ENDSESSION, where pumping a nested
@@ -192,9 +184,9 @@ void GhostEngine::uncloakAllAndWait(DWORD budgetMs)
     // down, and a dispatched reply could re-inject through reconcile().
     const ULONGLONG deadline = GetTickCount64() + budgetMs;
     while (!waiting.empty() && GetTickCount64() < deadline) {
-        waiting.erase(
-            std::remove_if(waiting.begin(), waiting.end(), [](HWND h) { return !IsWindow(h) || !AppCloaked(h); }),
-            waiting.end());
+        waiting.erase(std::remove_if(waiting.begin(), waiting.end(),
+                                     [](HWND h) { return !IsWindow(h) || !AppCloaked(h); }),
+                      waiting.end());
         if (waiting.empty()) break;
         Sleep(15);
     }
@@ -217,10 +209,8 @@ void GhostEngine::onWinEvent(DWORD event, HWND hwnd)
         return;
     }
     if (tracked_.count(hwnd)) {
-        if (event == EVENT_OBJECT_SHOW || event == EVENT_OBJECT_HIDE)
-            updateHidden(hwnd);
-        else if (event == EVENT_OBJECT_NAMECHANGE)
-            updateTitle(hwnd);
+        if (event == EVENT_OBJECT_SHOW || event == EVENT_OBJECT_HIDE) updateHidden(hwnd);
+        else if (event == EVENT_OBJECT_NAMECHANGE) updateTitle(hwnd);
         return;
     }
     // An RDP host creates the control while still hidden (mstsc does so behind its
@@ -265,7 +255,7 @@ bool GhostEngine::isBadPid(DWORD pid)
     auto it = badPids_.find(pid);
     if (it == badPids_.end()) return false;
     if (GetTickCount64() - it->second >= kBadPidCooldownMs) {
-        badPids_.erase(it); // cooldown elapsed: allow a retry
+        badPids_.erase(it);   // cooldown elapsed: allow a retry
         return false;
     }
     return true;
@@ -275,17 +265,15 @@ void GhostEngine::handleCandidate(HWND h, bool deep)
 {
     if (tracked_.count(h)) return;
     FixInfo fi;
-    if (IsBlocker(h))
-        fi.kind = FixInfo::Kind::Ghost;
-    else if (IsAnyDeskWindow(h))
-        fi.kind = FixInfo::Kind::AnyDesk;
+    if (IsBlocker(h)) fi.kind = FixInfo::Kind::Ghost;
+    else if (IsAnyDeskWindow(h)) fi.kind = FixInfo::Kind::AnyDesk;
     else if (HWND rdp = RdpWindow(h, deep)) {
         // Listed is the host's top-level window, not the control's input window.
         h = rdp;
         if (tracked_.count(h)) return;
         fi.kind = FixInfo::Kind::Rdp;
-    } else
-        return;
+    }
+    else return;
 
     DWORD pid = 0, tid = GetWindowThreadProcessId(h, &pid);
     if (!tid || (fi.kind == FixInfo::Kind::Ghost && isBadPid(pid))) return;
@@ -299,7 +287,9 @@ void GhostEngine::handleCandidate(HWND h, bool deep)
 }
 
 bool GhostEngine::desiredCloaked(const FixInfo& fi, HWND h) const
-{ return settings_.globalEnabled() && settings_.isManaged(fi.disableKey()) && IsWindow(h); }
+{
+    return settings_.globalEnabled() && settings_.isManaged(fi.disableKey()) && IsWindow(h);
+}
 
 void GhostEngine::reconcile(HWND h)
 {
@@ -319,13 +309,18 @@ void GhostEngine::reconcile(HWND h)
         if (!tid || isBadPid(pid)) return;
         switch (hooks_.ensure(tid, pid, host_)) {
         case HookInjector::Inject::Ready:
-            if (PostMessageW(h, DGH_CLOAK, 0, 0)) pending_[h] = GetTickCount64();
+            if (PostMessageW(h, DGH_CLOAK, 0, 0))
+                pending_[h] = GetTickCount64();
             break;
-        case HookInjector::Inject::Pending: break; // helper still starting; tick() comes back for it
-        case HookInjector::Inject::Failed: badPids_[pid] = GetTickCount64(); break;
+        case HookInjector::Inject::Pending:
+            break;            // helper still starting; tick() comes back for it
+        case HookInjector::Inject::Failed:
+            badPids_[pid] = GetTickCount64();
+            break;
         }
     } else if (!desired && isCloaked) {
-        if (PostMessageW(h, DGH_UNCLOAK, 0, 0)) pending_[h] = GetTickCount64();
+        if (PostMessageW(h, DGH_UNCLOAK, 0, 0))
+            pending_[h] = GetTickCount64();
     }
 }
 
@@ -351,11 +346,9 @@ void GhostEngine::tick()
     // detach path then uncloaks the window without any reply, and cloaked_ would
     // keep listing a window whose ghost is back. Drop those entries so the idle
     // pass below injects again.
-    for (auto it = cloaked_.begin(); it != cloaked_.end();) {
-        if (IsWindow(*it) && !pending_.count(*it) && !AppCloaked(*it))
-            it = cloaked_.erase(it);
-        else
-            ++it;
+    for (auto it = cloaked_.begin(); it != cloaked_.end(); ) {
+        if (IsWindow(*it) && !pending_.count(*it) && !AppCloaked(*it)) it = cloaked_.erase(it);
+        else ++it;
     }
 
     // Qualification is otherwise only ever tested when a window is first seen, so
@@ -381,23 +374,21 @@ void GhostEngine::tick()
         if (ghost && !cloaked_.count(h) && !pending_.count(h)) idle.push_back(h);
     }
     for (HWND h : stale) untrack(h);
-    for (HWND h : live) { // backstop for a missed show/hide or name event
+    for (HWND h : live) {                   // backstop for a missed show/hide or name event
         updateHidden(h);
         updateTitle(h);
     }
-    for (HWND h : idle) reconcile(h); // picks up ready helpers and lapsed cooldowns
+    for (HWND h : idle)  reconcile(h);      // picks up ready helpers and lapsed cooldowns
 
     // Detection is otherwise purely event-driven, but the properties that make a
     // window a ghost (alpha, layering) can change without raising any win-event, so
     // a window released above would never be picked up again. Re-scanning is only
     // affordable here because ensure() no longer blocks: handleCandidate() can now
     // start a helper from inside this callback without freezing the UI thread.
-    EnumWindows(
-        [](HWND h, LPARAM lp) -> BOOL {
-            reinterpret_cast<GhostEngine*>(lp)->handleCandidate(h);
-            return TRUE;
-        },
-        (LPARAM)this);
+    EnumWindows([](HWND h, LPARAM lp) -> BOOL {
+        reinterpret_cast<GhostEngine*>(lp)->handleCandidate(h);
+        return TRUE;
+    }, (LPARAM)this);
 }
 
 void GhostEngine::expirePending()
@@ -408,7 +399,7 @@ void GhostEngine::expirePending()
         if (now - kv.second >= kPendingTimeoutMs) stale.push_back(kv.first);
     for (HWND h : stale) {
         pending_.erase(h);
-        reconcile(h); // no reply came; re-evaluate (a live window will be retried)
+        reconcile(h);   // no reply came; re-evaluate (a live window will be retried)
     }
 }
 
@@ -435,7 +426,7 @@ void GhostEngine::onCloaked(HWND h)
         return;
     }
     cloaked_.insert(h);
-    reconcile(h); // re-check: state may have flipped while the reply was in flight
+    reconcile(h);   // re-check: state may have flipped while the reply was in flight
 }
 
 void GhostEngine::onUncloaked(HWND h)

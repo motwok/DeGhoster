@@ -21,13 +21,14 @@
 
 namespace proc {
 
-std::wstring ExeDir(); // trailing backslash
+std::wstring ExeDir();   // trailing backslash
 bool IsWow64(DWORD pid);
 
 // Resolve the owning host program (skips the msedgewebview2 parent chain).
 // `program`, if given, receives the program's opt-out key (see ProgramKeyFromPath);
 // for a packaged app it comes from the package identity Windows reports.
-void ResolveHostExe(DWORD pid, std::wstring& exeName, std::wstring& exePath, std::wstring* program = nullptr);
+void ResolveHostExe(DWORD pid, std::wstring& exeName, std::wstring& exePath,
+                    std::wstring* program = nullptr);
 
 // The key the per-program opt-out stores, stable across the program's updates:
 //   * a packaged (Store) app in "...\WindowsApps\<Name>_<Version>_<Arch>_<Res>_<Publisher>"

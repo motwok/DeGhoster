@@ -52,12 +52,9 @@ public:
     static constexpr double kHysteresis = 1.5;
 
 private:
-    struct Span {
-        uint64_t key;
-        ULONGLONG end, ms;
-    };
-    std::deque<Span> spans_;                    // credited time, oldest first
-    std::unordered_map<uint64_t, int> heights_; // visible height per picture
+    struct Span { uint64_t key; ULONGLONG end, ms; };
+    std::deque<Span> spans_;                       // credited time, oldest first
+    std::unordered_map<uint64_t, int> heights_;    // visible height per picture
     uint64_t cur_ = 0, ref_ = 0;
     bool haveCur_ = false, haveRef_ = false;
     ULONGLONG last_ = 0;

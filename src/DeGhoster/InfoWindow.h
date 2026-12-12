@@ -23,20 +23,20 @@
 class InfoWindow {
 public:
     static void Show(HINSTANCE, HWND owner, const Theme&, UINT dpi);
-    static HWND ActiveHandle(); // for the main loop's IsDialogMessage; null when closed
+    static HWND ActiveHandle();   // for the main loop's IsDialogMessage; null when closed
 
 private:
     static LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
     LRESULT handle(UINT, WPARAM, LPARAM);
     void layout();
-    void applyDpiAssets(); // (re)create the dpi-dependent font and icon
+    void applyDpiAssets();   // (re)create the dpi-dependent font and icon
     void paint(HDC);
-    int descExtra() const; // extra height the description needs (long translations)
+    int descExtra() const;   // extra height the description needs (long translations)
 
     HWND hwnd_ = nullptr, link_ = nullptr, licenseLink_ = nullptr, ok_ = nullptr;
     HBRUSH brush_ = nullptr;
     HICON icon_ = nullptr;
-    HFONT uiFont_ = nullptr; // owned: created in WM_CREATE, freed in WM_DESTROY
+    HFONT uiFont_ = nullptr;   // owned: created in WM_CREATE, freed in WM_DESTROY
     Theme theme_;
     UINT dpi_ = 96;
     int extra_ = 0;

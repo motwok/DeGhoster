@@ -22,7 +22,7 @@
 #include <string>
 
 namespace {
-constexpr wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+constexpr wchar_t kRunKey[]   = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr wchar_t kValueName[] = L"DeGhoster";
 
 std::wstring exePath()
@@ -32,7 +32,7 @@ std::wstring exePath()
     if (n == 0 || n >= MAX_PATH) return std::wstring();
     return std::wstring(buf, n);
 }
-} // namespace
+}  // namespace
 
 namespace autostart {
 
@@ -45,8 +45,8 @@ bool registerCurrentUser()
     std::wstring quoted = L"\"" + path + L"\" --taskbar";
 
     HKEY k;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, kRunKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) !=
-        ERROR_SUCCESS)
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kRunKey, 0, nullptr, 0,
+                        KEY_SET_VALUE, nullptr, &k, nullptr) != ERROR_SUCCESS)
         return false;
     LONG rc = RegSetValueExW(k, kValueName, 0, REG_SZ, (const BYTE*)quoted.c_str(),
                              (DWORD)((quoted.size() + 1) * sizeof(wchar_t)));
@@ -58,7 +58,8 @@ bool unregisterCurrentUser()
 {
     HKEY k;
     LONG open = RegOpenKeyExW(HKEY_CURRENT_USER, kRunKey, 0, KEY_SET_VALUE, &k);
-    if (open != ERROR_SUCCESS) return open == ERROR_FILE_NOT_FOUND;
+    if (open != ERROR_SUCCESS)
+        return open == ERROR_FILE_NOT_FOUND;
     LONG rc = RegDeleteValueW(k, kValueName);
     RegCloseKey(k);
     return rc == ERROR_SUCCESS || rc == ERROR_FILE_NOT_FOUND;
@@ -73,12 +74,14 @@ bool handleCommandLine(int* exitCode)
     bool handled = false;
     int code = 0;
     for (int i = 1; i < argc; ++i) {
-        if (_wcsicmp(argv[i], L"--register-autostart") == 0 || _wcsicmp(argv[i], L"/register-autostart") == 0) {
+        if (_wcsicmp(argv[i], L"--register-autostart") == 0 ||
+            _wcsicmp(argv[i], L"/register-autostart") == 0) {
             code = registerCurrentUser() ? 0 : 1;
             handled = true;
             break;
         }
-        if (_wcsicmp(argv[i], L"--unregister-autostart") == 0 || _wcsicmp(argv[i], L"/unregister-autostart") == 0) {
+        if (_wcsicmp(argv[i], L"--unregister-autostart") == 0 ||
+            _wcsicmp(argv[i], L"/unregister-autostart") == 0) {
             code = unregisterCurrentUser() ? 0 : 1;
             handled = true;
             break;
@@ -89,4 +92,4 @@ bool handleCommandLine(int* exitCode)
     return handled;
 }
 
-} // namespace autostart
+}  // namespace autostart

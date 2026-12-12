@@ -34,8 +34,7 @@ uint32_t Premultiply(uint32_t c)
     return (a << 24) | (ch((c >> 16) & 0xFF) << 16) | (ch((c >> 8) & 0xFF) << 8) | ch(c & 0xFF);
 }
 
-bool Bit(const uint32_t* mask, size_t i)
-{ return (mask[i] & 0x00FFFFFFu) != 0; }
+bool Bit(const uint32_t* mask, size_t i) { return (mask[i] & 0x00FFFFFFu) != 0; }
 
 // Reads a w x h bitmap as top-down 32-bit pixels (a mask bitmap comes back as
 // 0x000000 / 0xFFFFFF per pixel).
@@ -44,7 +43,7 @@ bool ReadBits(HDC dc, HBITMAP bmp, int w, int h, std::vector<uint32_t>& px)
     BITMAPINFO bi{};
     bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
     bi.bmiHeader.biWidth = w;
-    bi.bmiHeader.biHeight = -h; // top-down
+    bi.bmiHeader.biHeight = -h;   // top-down
     bi.bmiHeader.biPlanes = 1;
     bi.bmiHeader.biBitCount = 32;
     bi.bmiHeader.biCompression = BI_RGB;
@@ -56,9 +55,7 @@ bool ReadBits(HDC dc, HBITMAP bmp, int w, int h, std::vector<uint32_t>& px)
 
 void Decode(int w, int h, const uint32_t* color, const uint32_t* mask, POINT hot, Image& out)
 {
-    out.w = w;
-    out.h = h;
-    out.hot = hot;
+    out.w = w; out.h = h; out.hot = hot;
     const size_t n = (size_t)w * h;
     out.px.assign(n, 0);
     out.xr.assign(n, 0);
@@ -73,7 +70,7 @@ void Decode(int w, int h, const uint32_t* color, const uint32_t* mask, POINT hot
             } else if (!Bit(mask, i)) {
                 out.px[i] = 0xFF000000u | (color[i] & 0x00FFFFFFu);
             } else if ((color[i] & 0x00FFFFFFu) != 0) {
-                out.xr[i] = 0xFF000000u | (color[i] & 0x00FFFFFFu); // screen XOR colour
+                out.xr[i] = 0xFF000000u | (color[i] & 0x00FFFFFFu);   // screen XOR colour
                 inverts = true;
             }
         }
@@ -84,7 +81,7 @@ void Decode(int w, int h, const uint32_t* color, const uint32_t* mask, POINT hot
             if (!andBit) {
                 out.px[i] = xorBit ? kWhite : kBlack;
             } else if (xorBit) {
-                out.xr[i] = kWhite; // screen XOR white: inverted
+                out.xr[i] = kWhite;   // screen XOR white: inverted
                 inverts = true;
             }
         }
@@ -121,10 +118,8 @@ void AddOutline(Image& img, int radius)
                 }
         }
 
-    img.w = w;
-    img.h = h;
-    img.hot.x += radius;
-    img.hot.y += radius;
+    img.w = w; img.h = h;
+    img.hot.x += radius; img.hot.y += radius;
     img.px.swap(px);
     img.xr.clear();
 }
@@ -133,17 +128,16 @@ void XorLayer(const Image& img, const uint32_t* screen, uint32_t* out, uint32_t 
 {
     const size_t n = (size_t)img.w * img.h;
     for (size_t i = 0; i < n; ++i) {
-        if (!img.inverts() || !img.xr[i]) {
-            out[i] = key;
-            continue;
-        }
+        if (!img.inverts() || !img.xr[i]) { out[i] = key; continue; }
         const uint32_t c = (screen[i] ^ img.xr[i]) & 0x00FFFFFFu;
         out[i] = c == key ? (key ^ 1u) : c;
     }
 }
 
 int OutlineRadius(UINT dpi)
-{ return std::max(1, (int)std::lround(dpi / 96.0 * 0.8)); }
+{
+    return std::max(1, (int)std::lround(dpi / 96.0 * 0.8));
+}
 
 Image Scale(const Image& src, int zoomPercent)
 {
@@ -152,7 +146,7 @@ Image Scale(const Image& src, int zoomPercent)
     if (zoomPercent < 1) zoomPercent = 1;
 
     const int k = std::max(1, zoomPercent / 100);
-    const int mw = src.w * k, mh = src.h * k; // the nearest-neighbour stage
+    const int mw = src.w * k, mh = src.h * k;   // the nearest-neighbour stage
     out.w = std::max(1, (src.w * zoomPercent + 50) / 100);
     out.h = std::max(1, (src.h * zoomPercent + 50) / 100);
     out.hot.x = (src.hot.x * zoomPercent + 50) / 100;
@@ -189,17 +183,14 @@ Image Scale(const Image& src, int zoomPercent)
             if (src.inverts()) {
                 // XOR pixels cannot be blended: an output pixel is one when they
                 // cover at least half of it, and takes the strongest one's colour.
-                const uint32_t xc[4] = {midXr(x0, y0), midXr(x1, y0), midXr(x0, y1), midXr(x1, y1)};
-                const double wt[4] = {(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy};
+                const uint32_t xc[4] = { midXr(x0, y0), midXr(x1, y0), midXr(x0, y1), midXr(x1, y1) };
+                const double wt[4] = { (1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy };
                 double cover = 0, best = -1;
                 uint32_t pick = 0;
                 for (int c = 0; c < 4; ++c) {
                     if (!xc[c]) continue;
                     cover += wt[c];
-                    if (wt[c] > best) {
-                        best = wt[c];
-                        pick = xc[c];
-                    }
+                    if (wt[c] > best) { best = wt[c]; pick = xc[c]; }
                 }
                 if (cover >= 0.5) out.xr[(size_t)y * out.w + x] = pick;
             }
@@ -226,15 +217,10 @@ uint64_t Key(const Image& img)
     // FNV-1a over the geometry and the pixels.
     uint64_t h = 1469598103934665603ull;
     auto mix = [&h](uint32_t v) {
-        for (int i = 0; i < 4; ++i) {
-            h ^= (v >> (8 * i)) & 0xFF;
-            h *= 1099511628211ull;
-        }
+        for (int i = 0; i < 4; ++i) { h ^= (v >> (8 * i)) & 0xFF; h *= 1099511628211ull; }
     };
-    mix((uint32_t)img.w);
-    mix((uint32_t)img.h);
-    mix((uint32_t)img.hot.x);
-    mix((uint32_t)img.hot.y);
+    mix((uint32_t)img.w); mix((uint32_t)img.h);
+    mix((uint32_t)img.hot.x); mix((uint32_t)img.hot.y);
     for (uint32_t c : img.px) mix(c);
     for (uint32_t c : img.xr) mix(c);
     return h;
@@ -251,16 +237,16 @@ bool Read(HCURSOR cursor, Image& out)
     if (ii.hbmColor && GetObjectW(ii.hbmColor, sizeof(bm), &bm)) {
         std::vector<uint32_t> color, mask;
         const int w = bm.bmWidth, h = bm.bmHeight;
-        if (w > 0 && h > 0 && ReadBits(dc, ii.hbmColor, w, h, color) && ii.hbmMask &&
-            ReadBits(dc, ii.hbmMask, w, h, mask)) {
-            Decode(w, h, color.data(), mask.data(), POINT{(LONG)ii.xHotspot, (LONG)ii.yHotspot}, out);
+        if (w > 0 && h > 0 && ReadBits(dc, ii.hbmColor, w, h, color) &&
+            ii.hbmMask && ReadBits(dc, ii.hbmMask, w, h, mask)) {
+            Decode(w, h, color.data(), mask.data(), POINT{ (LONG)ii.xHotspot, (LONG)ii.yHotspot }, out);
             ok = true;
         }
     } else if (ii.hbmMask && GetObjectW(ii.hbmMask, sizeof(bm), &bm)) {
         std::vector<uint32_t> mask;
         const int w = bm.bmWidth, h2 = bm.bmHeight;
         if (w > 0 && h2 >= 2 && ReadBits(dc, ii.hbmMask, w, h2, mask)) {
-            Decode(w, h2 / 2, nullptr, mask.data(), POINT{(LONG)ii.xHotspot, (LONG)ii.yHotspot}, out);
+            Decode(w, h2 / 2, nullptr, mask.data(), POINT{ (LONG)ii.xHotspot, (LONG)ii.yHotspot }, out);
             ok = true;
         }
     }
@@ -271,7 +257,8 @@ bool Read(HCURSOR cursor, Image& out)
     if (ok) {
         // A cursor with nothing visible (AnyDesk's "hidden remote cursor") has
         // nothing to enlarge; the caller then leaves the original alone.
-        ok = out.inverts() || std::any_of(out.px.begin(), out.px.end(), [](uint32_t c) { return (c >> 24) != 0; });
+        ok = out.inverts() ||
+             std::any_of(out.px.begin(), out.px.end(), [](uint32_t c) { return (c >> 24) != 0; });
     }
     return ok;
 }

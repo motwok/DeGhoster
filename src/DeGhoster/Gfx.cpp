@@ -18,10 +18,7 @@
 #include "Gfx.h"
 
 #include <algorithm>
-namespace Gdiplus {
-using std::min;
-using std::max;
-} // namespace Gdiplus
+namespace Gdiplus { using std::min; using std::max; }
 #include <objidl.h>
 #include <gdiplus.h>
 
@@ -42,7 +39,8 @@ void DrawGlyph(HDC hdc, RECT rc, const wchar_t* glyph, COLORREF color, int pxSiz
     G::StringFormat sf;
     sf.SetAlignment(G::StringAlignmentCenter);
     sf.SetLineAlignment(G::StringAlignmentCenter);
-    G::RectF r((G::REAL)rc.left, (G::REAL)rc.top, (G::REAL)(rc.right - rc.left), (G::REAL)(rc.bottom - rc.top));
+    G::RectF r((G::REAL)rc.left, (G::REAL)rc.top,
+               (G::REAL)(rc.right - rc.left), (G::REAL)(rc.bottom - rc.top));
     g.DrawString(glyph, 1, &f, r, &sf, &br);
 }
 
@@ -64,7 +62,7 @@ void PillPath(G::GraphicsPath& p, RECT rc, float inset)
     p.AddArc(x + w - d, y, d, d, 270, 180);
     p.CloseFigure();
 }
-} // namespace
+}
 
 void FillPill(HDC hdc, RECT rc, COLORREF color)
 {
@@ -93,6 +91,8 @@ GdiPlus::GdiPlus()
 }
 
 GdiPlus::~GdiPlus()
-{ G::GdiplusShutdown(token_); }
+{
+    G::GdiplusShutdown(token_);
+}
 
 } // namespace gfx

@@ -32,7 +32,6 @@ public:
     ~GdiPlus();
     GdiPlus(const GdiPlus&) = delete;
     GdiPlus& operator=(const GdiPlus&) = delete;
-
 private:
     ULONG_PTR token_ = 0;
 };

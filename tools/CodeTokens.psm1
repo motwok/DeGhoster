@@ -2,7 +2,7 @@
 
 <#
   Compares source files by their tokens, so that a change to comments or
-  formatting only (clang-format) does not count as a code change, and maps the
+  formatting only does not count as a code change, and maps the
   line numbers of the old file onto the new one for such a change.
 
   Tokens: identifiers and numbers ([A-Za-z0-9_]+), string and character literals

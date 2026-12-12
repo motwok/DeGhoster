@@ -18,5 +18,4 @@
 #pragma once
 #include <windows.h>
 
-inline int Scale(UINT dpi, int px)
-{ return MulDiv(px, dpi, 96); }
+inline int Scale(UINT dpi, int px) { return MulDiv(px, dpi, 96); }

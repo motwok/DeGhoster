@@ -26,12 +26,12 @@
 // is the first one.
 class SettingsWindow {
 public:
-    static constexpr UINT WM_SETTINGS_CHANGED = WM_APP + 0x42; // sent to the owner
+    static constexpr UINT WM_SETTINGS_CHANGED = WM_APP + 0x42;   // sent to the owner
     enum { IDC_CURSOR_AUTO = 1101, IDC_CURSOR_ZOOM, IDC_CLOSE };
 
     // `settings` must outlive the window (it is the owner's own object).
     static void Show(HINSTANCE, HWND owner, const Theme&, UINT dpi, Settings& settings);
-    static HWND ActiveHandle(); // for the main loop's IsDialogMessage; null when closed
+    static HWND ActiveHandle();   // for the main loop's IsDialogMessage; null when closed
     // Re-reads the settings into the controls (changed from the tray or the
     // global switch while the window is open).
     static void Sync();
@@ -43,7 +43,7 @@ private:
     void createControls();
     void applyDpiAssets();
     void applyTheme();
-    SIZE measure(); // lays the content out; returns the client size it needs
+    SIZE measure();          // lays the content out; returns the client size it needs
     void layout();
     void paint(HDC);
     void sync();

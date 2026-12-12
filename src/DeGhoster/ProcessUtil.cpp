@@ -41,15 +41,12 @@ bool IsSquirrelVersionDir(const std::wstring& dir)
     size_t i = 4;
     bool digit = false;
     for (; i < dir.size() && dir[i] != L'-'; ++i) {
-        if (iswdigit(dir[i])) {
-            digit = true;
-            continue;
-        }
+        if (iswdigit(dir[i])) { digit = true; continue; }
         if (dir[i] != L'.' || !digit || i + 1 >= dir.size() || !iswdigit(dir[i + 1])) return false;
     }
     if (!digit) return false;
     if (i == dir.size()) return true;
-    if (++i == dir.size()) return false; // a bare trailing '-'
+    if (++i == dir.size()) return false;   // a bare trailing '-'
     for (; i < dir.size(); ++i)
         if (!iswalnum(dir[i]) && dir[i] != L'.') return false;
     return true;
@@ -87,10 +84,7 @@ std::wstring ProgramKeyFromPath(const std::wstring& path)
             std::vector<std::wstring> f;
             for (size_t p = s;;) {
                 const size_t u = path.find(L'_', p);
-                if (u == std::wstring::npos || u > e) {
-                    f.push_back(path.substr(p, e - p));
-                    break;
-                }
+                if (u == std::wstring::npos || u > e) { f.push_back(path.substr(p, e - p)); break; }
                 f.push_back(path.substr(p, u - p));
                 p = u + 1;
             }
@@ -135,11 +129,12 @@ void ResolveHostExe(DWORD pid, std::wstring& exeName, std::wstring& exePath, std
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snap != INVALID_HANDLE_VALUE) {
         std::unordered_map<DWORD, std::pair<DWORD, std::wstring>> tree;
-        PROCESSENTRY32W e{sizeof(e)};
+        PROCESSENTRY32W e{ sizeof(e) };
         for (BOOL ok = Process32FirstW(snap, &e); ok; ok = Process32NextW(snap, &e)) {
             std::wstring n = e.szExeFile;
-            if (n.size() > 4 && _wcsicmp(n.c_str() + n.size() - 4, L".exe") == 0) n = n.substr(0, n.size() - 4);
-            tree[e.th32ProcessID] = {e.th32ParentProcessID, n};
+            if (n.size() > 4 && _wcsicmp(n.c_str() + n.size() - 4, L".exe") == 0)
+                n = n.substr(0, n.size() - 4);
+            tree[e.th32ProcessID] = { e.th32ParentProcessID, n };
         }
         CloseHandle(snap);
         DWORD cur = pid;
@@ -176,7 +171,8 @@ void ResolveHostExe(DWORD pid, std::wstring& exeName, std::wstring& exePath, std
         *program = ProgramKeyFromPath(exePath);
         if (packaged && !exePath.empty()) {
             const size_t at = FindNoCase(exePath, L"\\" + full + L"\\");
-            *program = family + (at != std::wstring::npos ? exePath.substr(at + full.size() + 1) : L"\\" + exeName);
+            *program = family + (at != std::wstring::npos ? exePath.substr(at + full.size() + 1)
+                                                           : L"\\" + exeName);
         }
     }
 }
@@ -188,7 +184,7 @@ bool HelperRunning()
     if (snap == INVALID_HANDLE_VALUE) return false;
 
     bool found = false;
-    PROCESSENTRY32W e{sizeof(e)};
+    PROCESSENTRY32W e{ sizeof(e) };
     for (BOOL ok = Process32FirstW(snap, &e); ok && !found; ok = Process32NextW(snap, &e)) {
         if (_wcsicmp(e.szExeFile, L"DeGhoster.Helper32.exe") != 0 &&
             _wcsicmp(e.szExeFile, L"DeGhoster.Helper64.exe") != 0)
@@ -201,7 +197,9 @@ bool HelperRunning()
         DWORD sz = 1024;
         if (QueryFullProcessImageNameW(p, 0, buf, &sz)) {
             const std::wstring path = buf;
-            if (path.size() > dir.size() && _wcsnicmp(path.c_str(), dir.c_str(), dir.size()) == 0) found = true;
+            if (path.size() > dir.size() &&
+                _wcsnicmp(path.c_str(), dir.c_str(), dir.size()) == 0)
+                found = true;
         }
         CloseHandle(p);
     }

@@ -34,4 +34,4 @@ bool unregisterCurrentUser();
 // exit without starting the UI. Returns false if no such flag was present.
 bool handleCommandLine(int* exitCode);
 
-} // namespace autostart
+}  // namespace autostart

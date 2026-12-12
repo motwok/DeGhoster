@@ -20,6 +20,6 @@
 
 // Hover tracking for BS_OWNERDRAW buttons; the "hot" flag drives WM_DRAWITEM.
 namespace ui {
-void EnableHover(HWND button);
-bool IsHot(HWND button);
-} // namespace ui
+    void EnableHover(HWND button);
+    bool IsHot(HWND button);
+}

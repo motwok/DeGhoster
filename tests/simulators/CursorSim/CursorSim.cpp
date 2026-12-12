@@ -50,8 +50,8 @@ int g_frame = 0;
 bool g_switch = false, g_animate = false;
 int g_band = 40, g_clicks = 0;
 const wchar_t* g_title = L"";
-HWND g_top = nullptr;   // the top-level window, whose title counts the clicks
-HWND g_input = nullptr; // the window that sets the custom cursors
+HWND g_top = nullptr;     // the top-level window, whose title counts the clicks
+HWND g_input = nullptr;   // the window that sets the custom cursors
 
 // 16 x h (24 by default), colour with alpha: opaque red with a black frame,
 // hotspot (2, 3).
@@ -65,9 +65,7 @@ HCURSOR MakeAlpha(int h = 24)
     bi.bV5Planes = 1;
     bi.bV5BitCount = 32;
     bi.bV5Compression = BI_BITFIELDS;
-    bi.bV5RedMask = 0x00FF0000;
-    bi.bV5GreenMask = 0x0000FF00;
-    bi.bV5BlueMask = 0x000000FF;
+    bi.bV5RedMask = 0x00FF0000; bi.bV5GreenMask = 0x0000FF00; bi.bV5BlueMask = 0x000000FF;
     bi.bV5AlphaMask = 0xFF000000;
     void* bits = nullptr;
     HDC dc = GetDC(nullptr);
@@ -79,10 +77,9 @@ HCURSOR MakeAlpha(int h = 24)
             px[y * w + x] = (x == 0 || y == 0 || x == w - 1 || y == h - 1) ? 0xFF000000 : 0xFFE02020;
     std::vector<BYTE> zeros((size_t)2 * h, 0);
     HBITMAP mask = CreateBitmap(w, h, 1, 1, zeros.data());
-    ICONINFO ii{FALSE, 2, 3, mask, color};
+    ICONINFO ii{ FALSE, 2, 3, mask, color };
     HCURSOR c = (HCURSOR)CreateIconIndirect(&ii);
-    DeleteObject(color);
-    DeleteObject(mask);
+    DeleteObject(color); DeleteObject(mask);
     return c;
 }
 
@@ -105,15 +102,11 @@ HCURSOR MakeMask()
     auto* px = (DWORD*)bits;
     for (int i = 0; i < w * h; ++i) px[i] = (i % w) < 8 ? 0x002040F0 : 0;
     std::vector<BYTE> andBits((size_t)2 * h);
-    for (int y = 0; y < h; ++y) {
-        andBits[y * 2] = 0x00;
-        andBits[y * 2 + 1] = 0xFF;
-    }
+    for (int y = 0; y < h; ++y) { andBits[y * 2] = 0x00; andBits[y * 2 + 1] = 0xFF; }
     HBITMAP mask = CreateBitmap(w, h, 1, 1, andBits.data());
-    ICONINFO ii{FALSE, 0, 0, mask, color};
+    ICONINFO ii{ FALSE, 0, 0, mask, color };
     HCURSOR c = (HCURSOR)CreateIconIndirect(&ii);
-    DeleteObject(color);
-    DeleteObject(mask);
+    DeleteObject(color); DeleteObject(mask);
     return c;
 }
 
@@ -132,10 +125,10 @@ HCURSOR MakeMono()
         b = on ? (BYTE)(b | m) : (BYTE)(b & ~m);
     };
     for (int y = 4; y < 8; ++y)
-        for (int x = 12; x < 20; ++x) set(andRows, x, y, false); // black: AND 0, XOR 0
-    for (int y = 10; y < 26; ++y) set(xorRows, 16, y, true);     // inverting: AND 1, XOR 1
+        for (int x = 12; x < 20; ++x) set(andRows, x, y, false);   // black: AND 0, XOR 0
+    for (int y = 10; y < 26; ++y) set(xorRows, 16, y, true);       // inverting: AND 1, XOR 1
     HBITMAP mask = CreateBitmap(w, h * 2, 1, 1, bits.data());
-    ICONINFO ii{FALSE, 16, 16, mask, nullptr};
+    ICONINFO ii{ FALSE, 16, 16, mask, nullptr };
     HCURSOR c = (HCURSOR)CreateIconIndirect(&ii);
     DeleteObject(mask);
     return c;
@@ -145,11 +138,9 @@ HCURSOR MakeMono()
 // window, or anywhere in the RDP input window.
 bool OverInput(HWND h)
 {
-    POINT pt;
-    GetCursorPos(&pt);
+    POINT pt; GetCursorPos(&pt);
     ScreenToClient(h, &pt);
-    RECT rc;
-    GetClientRect(h, &rc);
+    RECT rc; GetClientRect(h, &rc);
     return PtInRect(&rc, pt) && (h != g_top || pt.y >= g_band);
 }
 
@@ -167,22 +158,18 @@ LRESULT CALLBACK ChildProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     if (h == g_input) {
         switch (msg) {
         case WM_SETCURSOR:
-            if (LOWORD(lp) == HTCLIENT) {
-                SetCursor(g_current);
-                return TRUE;
-            }
+            if (LOWORD(lp) == HTCLIENT) { SetCursor(g_current); return TRUE; }
             break;
-        case WM_LBUTTONDOWN: CountClick(); return 0;
+        case WM_LBUTTONDOWN:
+            CountClick();
+            return 0;
         }
     }
     if (msg == WM_PAINT) {
-        PAINTSTRUCT ps;
-        HDC dc = BeginPaint(h, &ps);
-        RECT rc;
-        GetClientRect(h, &rc);
+        PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps);
+        RECT rc; GetClientRect(h, &rc);
         HBRUSH b = CreateSolidBrush(RGB(40, 40, 44));
-        FillRect(dc, &rc, b);
-        DeleteObject(b);
+        FillRect(dc, &rc, b); DeleteObject(b);
         EndPaint(h, &ps);
         return 0;
     }
@@ -202,35 +189,28 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         if (h == g_input) CountClick();
         return 0;
     case WM_PAINT: {
-        PAINTSTRUCT ps;
-        HDC dc = BeginPaint(h, &ps);
-        RECT rc;
-        GetClientRect(h, &rc);
+        PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps);
+        RECT rc; GetClientRect(h, &rc);
         HBRUSH b = CreateSolidBrush(RGB(40, 40, 44));
-        FillRect(dc, &rc, b);
-        DeleteObject(b);
-        RECT band{0, 0, rc.right, g_band};
+        FillRect(dc, &rc, b); DeleteObject(b);
+        RECT band{ 0, 0, rc.right, g_band };
         HBRUSH bb = CreateSolidBrush(RGB(200, 60, 40));
-        FillRect(dc, &band, bb);
-        DeleteObject(bb);
+        FillRect(dc, &band, bb); DeleteObject(bb);
         EndPaint(h, &ps);
         return 0;
     }
     case WM_TIMER:
-        if (wp == 1) {
-            DestroyWindow(h);
-            return 0;
-        }
+        if (wp == 1) { DestroyWindow(h); return 0; }
         if (wp == 2) {
-            if (g_animate)
-                g_current = g_anim[g_frame = (g_frame + 1) % kFrames];
-            else
-                g_current = g_current == g_alpha ? g_mask : g_alpha;
+            if (g_animate) g_current = g_anim[g_frame = (g_frame + 1) % kFrames];
+            else g_current = g_current == g_alpha ? g_mask : g_alpha;
             if (OverInput(g_input)) SetCursor(g_current);
             return 0;
         }
         break;
-    case WM_DESTROY: PostQuitMessage(0); return 0;
+    case WM_DESTROY:
+        PostQuitMessage(0);
+        return 0;
     }
     return DefWindowProcW(h, msg, wp, lp);
 }
@@ -258,13 +238,13 @@ int wmain(int argc, wchar_t** argv)
 
     g_title = argStr(argc, argv, L"--title", L"DeGhoster-CursorSim");
     const wchar_t* kind = argStr(argc, argv, L"--kind", L"alpha");
-    const wchar_t* cls = argStr(argc, argv, L"--class", L"ad_win#1");
+    const wchar_t* cls  = argStr(argc, argv, L"--class", L"ad_win#1");
     long timeoutSec = argLong(argc, argv, L"--timeout", 60);
     long x = argLong(argc, argv, L"--x", 200), y = argLong(argc, argv, L"--y", 200);
     long w = argLong(argc, argv, L"--w", 480), hgt = argLong(argc, argv, L"--h", 360);
     g_band = (int)argLong(argc, argv, L"--band", 40);
 
-    const wchar_t* rdp = argStr(argc, argv, L"--rdp", nullptr);
+    const wchar_t* rdp  = argStr(argc, argv, L"--rdp", nullptr);
 
     g_alpha = MakeAlpha();
     g_mask = MakeMask();
@@ -272,13 +252,12 @@ int wmain(int argc, wchar_t** argv)
     g_switch = _wcsicmp(kind, L"switch") == 0;
     g_animate = _wcsicmp(kind, L"anim") == 0;
     for (int i = 0; g_animate && i < kFrames; ++i) g_anim[i] = MakeAlpha(20 + i);
-    g_current = _wcsicmp(kind, L"mask") == 0   ? g_mask
-                : _wcsicmp(kind, L"mono") == 0 ? g_mono
-                : g_animate                    ? g_anim[0]
-                                               : g_alpha;
+    g_current = _wcsicmp(kind, L"mask") == 0 ? g_mask
+              : _wcsicmp(kind, L"mono") == 0 ? g_mono
+              : g_animate ? g_anim[0] : g_alpha;
 
     HINSTANCE inst = GetModuleHandleW(nullptr);
-    WNDCLASSEXW wc{sizeof(wc)};
+    WNDCLASSEXW wc{ sizeof(wc) };
     wc.lpfnWndProc = WndProc;
     wc.hInstance = inst;
     wc.lpszClassName = cls;
@@ -286,8 +265,8 @@ int wmain(int argc, wchar_t** argv)
         wprintf(L"ERROR: RegisterClassEx failed (%lu)\n", GetLastError());
         return 2;
     }
-    HWND h = CreateWindowExW(WS_EX_TOPMOST, cls, g_title, WS_POPUP, (int)x, (int)y, (int)w, (int)hgt, nullptr, nullptr,
-                             inst, nullptr);
+    HWND h = CreateWindowExW(WS_EX_TOPMOST, cls, g_title, WS_POPUP,
+                             (int)x, (int)y, (int)w, (int)hgt, nullptr, nullptr, inst, nullptr);
     if (!h) {
         wprintf(L"ERROR: CreateWindowEx failed (%lu)\n", GetLastError());
         return 2;
@@ -296,7 +275,8 @@ int wmain(int argc, wchar_t** argv)
 
     if (rdp) {
         // The chain below the band, each child filling its parent.
-        std::wstring chain = _wcsicmp(rdp, L"default") == 0 ? L"UIMainClass,UIContainerClass,IHWindowClass" : rdp;
+        std::wstring chain = _wcsicmp(rdp, L"default") == 0
+            ? L"UIMainClass,UIContainerClass,IHWindowClass" : rdp;
         std::vector<std::wstring> classes;
         for (size_t start = 0, end; start <= chain.size(); start = end + 1) {
             end = chain.find(L',', start);
@@ -307,22 +287,22 @@ int wmain(int argc, wchar_t** argv)
         int cx = (int)w, cy = (int)hgt - g_band, top = g_band;
         for (size_t i = 0; i < classes.size(); ++i) {
             const bool last = i + 1 == classes.size();
-            WNDCLASSEXW cc{sizeof(cc)};
+            WNDCLASSEXW cc{ sizeof(cc) };
             cc.lpfnWndProc = ChildProc;
             cc.hInstance = inst;
             cc.lpszClassName = classes[i].c_str();
-            RegisterClassExW(&cc); // may already exist from an earlier link
+            RegisterClassExW(&cc);   // may already exist from an earlier link
             if (last) {
                 // The painter sits next to the input window, under it.
                 WNDCLASSEXW oc = cc;
                 oc.lpszClassName = L"OPContainerClass";
                 RegisterClassExW(&oc);
-                CreateWindowExW(0, oc.lpszClassName, L"Output Painter Window", WS_CHILD | WS_VISIBLE, 0, top, cx, cy,
-                                parent, nullptr, inst, nullptr);
+                CreateWindowExW(0, oc.lpszClassName, L"Output Painter Window", WS_CHILD | WS_VISIBLE,
+                                0, top, cx, cy, parent, nullptr, inst, nullptr);
             }
             HWND c = CreateWindowExW(0, cc.lpszClassName, last ? L"Input Capture Window" : L"",
-                                     WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 0, top, cx, cy, parent, nullptr, inst,
-                                     nullptr);
+                                     WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 0, top, cx, cy,
+                                     parent, nullptr, inst, nullptr);
             if (!c) {
                 wprintf(L"ERROR: child %s failed (%lu)\n", classes[i].c_str(), GetLastError());
                 return 2;
@@ -347,10 +327,7 @@ int wmain(int argc, wchar_t** argv)
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }
-    DestroyCursor(g_alpha);
-    DestroyCursor(g_mask);
-    DestroyCursor(g_mono);
-    for (HCURSOR c : g_anim)
-        if (c) DestroyCursor(c);
+    DestroyCursor(g_alpha); DestroyCursor(g_mask); DestroyCursor(g_mono);
+    for (HCURSOR c : g_anim) if (c) DestroyCursor(c);
     return 0;
 }

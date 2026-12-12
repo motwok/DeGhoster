@@ -16,7 +16,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "Settings.h"
-#include "ProcessUtil.h" // ProgramKeyFromPath, for migrating old opt-outs
+#include "ProcessUtil.h"   // ProgramKeyFromPath, for migrating old opt-outs
 #include <windows.h>
 #include <string>
 #include <vector>
@@ -32,16 +32,15 @@ std::wstring rootKey()
     if (n > 0 && n < ARRAYSIZE(buf)) return buf;
     return L"Software\\DeGhoster";
 }
-std::wstring disabledKey()
-{ return rootKey() + L"\\Disabled"; }
+std::wstring disabledKey() { return rootKey() + L"\\Disabled"; }
 
 // Only a real REG_DWORD counts. Without the type check a hand-made string or
 // binary value of up to four bytes was reinterpreted as a number.
 bool readDword(HKEY k, const wchar_t* name, DWORD& v)
 {
     DWORD type = 0, data = 0, sz = sizeof(data);
-    if (RegQueryValueExW(k, name, nullptr, &type, (LPBYTE)&data, &sz) != ERROR_SUCCESS || type != REG_DWORD ||
-        sz != sizeof(data))
+    if (RegQueryValueExW(k, name, nullptr, &type, (LPBYTE)&data, &sz) != ERROR_SUCCESS ||
+        type != REG_DWORD || sz != sizeof(data))
         return false;
     v = data;
     return true;
@@ -50,14 +49,13 @@ bool readDword(HKEY k, const wchar_t* name, DWORD& v)
 bool writeDword(const wchar_t* name, DWORD v)
 {
     HKEY k;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, rootKey().c_str(), 0, nullptr, 0, KEY_WRITE, nullptr, &k, nullptr) !=
-        ERROR_SUCCESS)
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, rootKey().c_str(), 0, nullptr, 0, KEY_WRITE, nullptr, &k, nullptr) != ERROR_SUCCESS)
         return false;
     LONG r = RegSetValueExW(k, name, 0, REG_DWORD, (LPBYTE)&v, sizeof(v));
     RegCloseKey(k);
     return r == ERROR_SUCCESS;
 }
-} // namespace
+}
 
 int Settings::ClampZoom(int percent)
 {
@@ -71,11 +69,13 @@ int Settings::ClampZoom(int percent)
 }
 
 int Settings::ZoomForDpi(unsigned dpi)
-{ return ClampZoom(MulDiv((int)dpi, 100, 96)); }
+{
+    return ClampZoom(MulDiv((int)dpi, 100, 96));
+}
 
 void Settings::load()
 {
-    globalEnabled_ = true; // reset to defaults so a reload replaces, not merges
+    globalEnabled_ = true;   // reset to defaults so a reload replaces, not merges
     cursorOverlayAuto_ = true;
     disabled_.clear();
 
@@ -83,8 +83,10 @@ void Settings::load()
     HKEY k;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, rootKey().c_str(), 0, KEY_READ, &k) == ERROR_SUCCESS) {
         DWORD v = 0;
-        if (readDword(k, L"GlobalEnabled", v)) globalEnabled_ = v != 0;
-        if (readDword(k, L"CursorOverlayAuto", v)) cursorOverlayAuto_ = v != 0;
+        if (readDword(k, L"GlobalEnabled", v))
+            globalEnabled_ = v != 0;
+        if (readDword(k, L"CursorOverlayAuto", v))
+            cursorOverlayAuto_ = v != 0;
         if (readDword(k, L"CursorOverlayZoom", v)) {
             cursorOverlayZoom_ = ClampZoom((int)v);
             haveZoom = true;
@@ -102,8 +104,8 @@ void Settings::load()
         // actual maximum so a single long name can't return ERROR_MORE_DATA and
         // cut the enumeration short, silently dropping every later opt-out.
         DWORD maxLen = 0;
-        RegQueryInfoKeyW(k, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &maxLen, nullptr, nullptr,
-                         nullptr);
+        RegQueryInfoKeyW(k, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                         nullptr, &maxLen, nullptr, nullptr, nullptr);
         std::vector<wchar_t> name(maxLen + 1u);
         std::vector<std::wstring> legacy;
         for (DWORD i = 0;; ++i) {
@@ -113,16 +115,13 @@ void Settings::load()
             if (r == ERROR_SUCCESS && name[0]) {
                 // '|' cannot occur in a path or a package name, so it marks an
                 // opt-out from before the per-program switch: "<exe path>|<title>".
-                if (wcschr(name.data(), L'|'))
-                    legacy.push_back(name.data());
-                else
-                    disabled_.insert(name.data());
+                if (wcschr(name.data(), L'|')) legacy.push_back(name.data());
+                else disabled_.insert(name.data());
             }
             // A name that outgrew the buffer meanwhile is skipped. Any other error
             // is persistent (the key deleted under us: ERROR_KEY_DELETED) and would
             // repeat for every index, so stop instead of enumerating forever.
-            else if (r != ERROR_SUCCESS && r != ERROR_MORE_DATA)
-                break;
+            else if (r != ERROR_SUCCESS && r != ERROR_MORE_DATA) break;
         }
         RegCloseKey(k);
         migrateLegacyOptOuts(legacy);
@@ -136,8 +135,8 @@ void Settings::migrateLegacyOptOuts(const std::vector<std::wstring>& legacy)
     // entries are rewritten only after the enumeration, which deleting values
     // while it runs would disturb.
     HKEY k = nullptr;
-    const bool writable =
-        RegOpenKeyExW(HKEY_CURRENT_USER, disabledKey().c_str(), 0, KEY_SET_VALUE, &k) == ERROR_SUCCESS;
+    const bool writable = RegOpenKeyExW(HKEY_CURRENT_USER, disabledKey().c_str(), 0,
+                                        KEY_SET_VALUE, &k) == ERROR_SUCCESS;
     for (const std::wstring& old : legacy) {
         const std::wstring key = proc::ProgramKeyFromPath(old.substr(0, old.find(L'|')));
         disabled_.insert(key);
@@ -167,13 +166,14 @@ void Settings::setCursorOverlayZoom(int percent)
 }
 
 bool Settings::isManaged(const std::wstring& key) const
-{ return disabled_.find(key) == disabled_.end(); }
+{
+    return disabled_.find(key) == disabled_.end();
+}
 
 void Settings::setManaged(const std::wstring& key, bool managed)
 {
     HKEY k;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, disabledKey().c_str(), 0, nullptr, 0, KEY_WRITE, nullptr, &k, nullptr) ==
-        ERROR_SUCCESS) {
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, disabledKey().c_str(), 0, nullptr, 0, KEY_WRITE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
         if (managed) {
             LONG r = RegDeleteValueW(k, key.c_str());
             // Mirror the registry: only forget the opt-out if the delete stuck (or
@@ -181,8 +181,8 @@ void Settings::setManaged(const std::wstring& key, bool managed)
             if (r == ERROR_SUCCESS || r == ERROR_FILE_NOT_FOUND) disabled_.erase(key);
         } else {
             // The data only repeats the key, for someone reading the registry.
-            LONG r = RegSetValueExW(k, key.c_str(), 0, REG_SZ, (const BYTE*)key.c_str(),
-                                    (DWORD)((key.size() + 1) * sizeof(wchar_t)));
+            LONG r = RegSetValueExW(k, key.c_str(), 0, REG_SZ,
+                                    (const BYTE*)key.c_str(), (DWORD)((key.size() + 1) * sizeof(wchar_t)));
             if (r == ERROR_SUCCESS) disabled_.insert(key);
         }
         RegCloseKey(k);
