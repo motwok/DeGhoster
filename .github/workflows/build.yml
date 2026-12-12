@@ -141,7 +141,7 @@ jobs:
           path: coverage/**
           if-no-files-found: warn
 
-  # A PR that changes code under src/ can only merge once the guided manual run
+  # A PR that changes code under src/ can only merge once the unattended "manual" run
   # (tools/coverage-manual.ps1) has been done on exactly that code and its result
   # committed: the job compares the committed fingerprint of the run with src/.
   # Changes to comments and formatting only do not count. Branch protection
