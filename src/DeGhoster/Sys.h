@@ -24,8 +24,10 @@
 
 // Win32 calls whose failure paths no test can bring about on demand go through
 // these pointers. They hold the real functions; the unit tests swap in failing
-// ones to reach those paths.
+// ones to reach those paths. Only a test build (DEGHOSTER_TEST_HOOKS) has them: a
+// release calls Windows directly and never fails on purpose.
 namespace sys {
+#ifdef DEGHOSTER_TEST_HOOKS
 extern decltype(&::CreateDIBSection) CreateDIBSection;
 extern decltype(&::CreateToolhelp32Snapshot) CreateToolhelp32Snapshot;
 extern decltype(&::GetThemeColor) GetThemeColor;
@@ -40,4 +42,19 @@ extern decltype(&::ShellExecuteW) ShellExecuteW;
 // process of its own: DEGHOSTER_TEST_FAULTS="name[:count],..." makes the named
 // step fail (the first <count> times, or always). Never set outside the tests.
 bool Fault(const wchar_t* name);
+#else
+using ::CreateDIBSection;
+using ::CreateToolhelp32Snapshot;
+using ::GetThemeColor;
+using ::MagInitialize;
+using ::RegCreateKeyExW;
+using ::RegEnumValueW;
+using ::RegOpenKeyExW;
+using ::SetWindowsHookExW;
+using ::ShellExecuteW;
+inline bool Fault(const wchar_t*)
+{
+    return false;
+}
+#endif
 } // namespace sys

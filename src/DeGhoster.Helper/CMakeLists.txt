@@ -1,3 +1,4 @@
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Injector helper. Built in BOTH configures: the host never loads a hook DLL
 # itself, it always delegates to a helper of the target's bitness (see ADR-0005).
 add_executable(DeGhoster.Helper WIN32 Helper.cpp res_version.rc)
@@ -9,11 +10,5 @@ else()
 endif()
 set_target_properties(DeGhoster.Helper PROPERTIES OUTPUT_NAME "DeGhoster.Helper${_bits}")
 
-target_compile_definitions(DeGhoster.Helper PRIVATE UNICODE _UNICODE)
+deghoster_target_settings(DeGhoster.Helper)
 target_link_libraries(DeGhoster.Helper PRIVATE user32 shell32)
-
-set(_out "${CMAKE_SOURCE_DIR}/build")
-set_target_properties(DeGhoster.Helper PROPERTIES
-  RUNTIME_OUTPUT_DIRECTORY         "${_out}"
-  RUNTIME_OUTPUT_DIRECTORY_DEBUG   "${_out}"
-  RUNTIME_OUTPUT_DIRECTORY_RELEASE "${_out}")

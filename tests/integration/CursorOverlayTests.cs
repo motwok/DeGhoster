@@ -13,8 +13,8 @@ namespace DeGhoster.Tests;
 // window of AnyDesk's session class that sets its own cursors. The cursor-driven
 // tests move the real mouse cursor, so they are in the InteractiveInput category:
 // the build server has no visible cursor and filters them out, and
-// tools\coverage.ps1 runs them locally and commits their coverage for the combined
-// report. Anywhere else without a visible cursor they are skipped.
+// tools\coverage-local.cmd runs them locally and commits their coverage for the
+// build server's gate. Anywhere else without a visible cursor they are skipped.
 [Trait("Category", "Integration")]
 public class CursorOverlayTests
 {

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later -->
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
   <dependency>
     <dependentAssembly>

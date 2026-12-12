@@ -21,6 +21,7 @@
 #include <unordered_map>
 #include <wchar.h>
 
+#ifdef DEGHOSTER_TEST_HOOKS
 namespace sys {
 decltype(&::CreateDIBSection) CreateDIBSection = ::CreateDIBSection;
 decltype(&::CreateToolhelp32Snapshot) CreateToolhelp32Snapshot = ::CreateToolhelp32Snapshot;
@@ -48,3 +49,4 @@ bool Fault(const wchar_t* name)
     return false;
 }
 } // namespace sys
+#endif

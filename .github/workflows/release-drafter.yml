@@ -1,11 +1,14 @@
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 name: Release Drafter
 
 on:
   workflow_dispatch:
   push:
     branches: [ master ]
-  pull_request:
-    types: [opened, reopened, synchronize]
+  # pull_request_target: labels need write access also for pull requests from
+  # forks; the autolabeler checks out nothing and runs no code from the PR.
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
 
 permissions:
   contents: read
@@ -17,25 +20,25 @@ jobs:
   # action on a pull request, as this workflow used to, therefore labelled
   # nothing at all - which is how pull requests reached master unlabelled.
   autolabel:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request_target'
     permissions:
       contents: read
       pull-requests: write
     runs-on: ubuntu-latest
     steps:
-      - uses: release-drafter/release-drafter/autolabeler@v7
+      - uses: release-drafter/release-drafter/autolabeler@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
         with:
           config-name: release-drafter.yml
 
   # Rebuild the draft release notes from the pull requests merged so far.
   update_release_draft:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request_target'
     permissions:
       contents: write
       pull-requests: read
     runs-on: ubuntu-latest
     steps:
-      - uses: release-drafter/release-drafter@v7
+      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
         with:
           config-name: release-drafter.yml
         env:

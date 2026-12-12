@@ -1,3 +1,4 @@
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # AnyDesk session simulator for the cursor overlay tests (built for both
 # bitnesses, like the real 32-bit AnyDesk client: CursorSim64.exe in the x64
 # configure, CursorSim32.exe in the x86 configure). Not shipped.
@@ -10,12 +11,5 @@ else()
 endif()
 set_target_properties(CursorSim PROPERTIES OUTPUT_NAME "CursorSim${_bits}")
 
-target_compile_definitions(CursorSim PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_compile_features(CursorSim PRIVATE cxx_std_17)
+deghoster_target_settings(CursorSim)
 target_link_libraries(CursorSim PRIVATE user32 gdi32)
-
-set(_out "${CMAKE_SOURCE_DIR}/build")
-set_target_properties(CursorSim PROPERTIES
-  RUNTIME_OUTPUT_DIRECTORY         "${_out}"
-  RUNTIME_OUTPUT_DIRECTORY_DEBUG   "${_out}"
-  RUNTIME_OUTPUT_DIRECTORY_RELEASE "${_out}")
