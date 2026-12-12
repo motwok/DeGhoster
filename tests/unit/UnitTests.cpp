@@ -2082,7 +2082,14 @@ static void ProcessFailureTests()
         SetEnvironmentVariableW(L"DEGHOSTER_TEST_HELPER_STALL", nullptr);
         if (Check(started != FALSE, "a locked helper-named process starts")) {
             Sleep(200);
-            Check(!proc::HelperRunning(), "a helper process that cannot be opened is not counted");
+            // A process with the debug privilege (an elevated build server) opens it anyway.
+            HANDLE probe = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pi.dwProcessId);
+            if (probe) {
+                CloseHandle(probe);
+                std::printf("  [skip] this process may open any process\n");
+            } else {
+                Check(!proc::HelperRunning(), "a helper process that cannot be opened is not counted");
+            }
             TerminateProcess(pi.hProcess, 0);
             WaitForSingleObject(pi.hProcess, 5000);
             CloseHandle(pi.hThread);
