@@ -22,7 +22,7 @@
 // language; t() returns a stable, cached string for an IDS_* id, falling back
 // to the en-US table baked into the exe.
 namespace loc {
-    void init();
-    const wchar_t* t(UINT id);
-    bool isRtl();
-}
+void init();
+const wchar_t* t(UINT id);
+bool isRtl();
+} // namespace loc

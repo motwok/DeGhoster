@@ -205,6 +205,14 @@ tests cover out of the numbers.
 Coverage counts the C++ code in `src\` executed across DeGhoster, the hooks and
 the helpers.
 
+The goal is **100 %** of the lines, with every run merged line by line (both
+bitnesses, the CI's tests, the local and the manual run). Lines that hold only
+closing brackets do not count: the compiler attributes function epilogues and
+cleanup to them, there is nothing to test. There are no other exceptions. A failure
+path Windows cannot be made to take on demand goes through `src\DeGhoster\Sys.h`:
+the unit tests swap in failing functions there, and the integration tests start
+the app with `DEGHOSTER_TEST_FAULTS` (names of steps to fail, see `sys::Fault`).
+
 #### Two reports: CI only, and combined with the local and manual tests
 
 Some tests cannot run on the build server: the ones in the **`InteractiveInput`**
@@ -213,8 +221,8 @@ the AnyDesk cursor overlay tests; the runner has no mouse), and the "manual" run
 `coverage-manual.ps1` takes over mouse and display scaling. Their coverage is recorded **locally** and
 committed, so the CI can count it too:
 
-- `tools\coverage.ps1` writes the interactive tests' result to
-  `tests\coverage-data\local.cobertura.xml`, `coverage-manual.ps1` the manual
+- `tools\coverage.ps1` writes its whole result (parts of the unit tests need a
+  visible mouse cursor too) to `tests\coverage-data\local.cobertura.xml`, `coverage-manual.ps1` the manual
   run's to `manual.cobertura.xml`. `tools\coverage-normalize.ps1` makes them
   mergeable (repo-relative paths, covered lines only) and stores a
   `*.fingerprint.json` next to each: the git blob id of every file under `src\` at
@@ -228,6 +236,8 @@ committed, so the CI can count it too:
 - The *Coverage* job of the [Build](../.github/workflows/build.yml) workflow runs it after its own
   measurement, puts both totals in the **job summary**, and uploads both reports
   as the `coverage` artifact. Locally, `coverage.ps1` does the same in `coverage\`.
+- With `-Gate` (the *Coverage* job) it also merges all of them per line and fails
+  below 100 %, listing every line not covered.
 
 After changing code that the interactive tests exercise, run `tools\coverage.ps1`
 again and commit the updated files under `tests\coverage-data`. A pull request that
@@ -306,7 +316,8 @@ Windows jobs share the set-up and build steps of
 [`.github/actions/setup`](../.github/actions/setup/action.yml):
 
 - **Checks** (`ubuntu-latest`) → `tools\check-sources.ps1` (license header, no raw
-  non-ASCII characters in code, string catalogs with the same ids).
+  non-ASCII characters in code, string catalogs with the same ids) and `clang-format`
+  (version pinned in the workflow, style in `.clang-format`) on every C++ file.
 
 - **Pull requests to `master`** and **pushes to `master`** → full x86 + x64 build, the
   ZIP + MSI, **and the integration tests**, with the ZIP/MSI uploaded as workflow
@@ -331,7 +342,7 @@ The *Coverage* job builds Debug and publishes two coverage reports as an artifac
 pushes and PRs — the CI's own
 tests, and combined with the committed local and manual results (see
 [Code coverage](#code-coverage)); both totals appear in the job summary
-(informational, non-blocking).
+(below 100 % merged, the job fails).
 
 ## Troubleshooting
 

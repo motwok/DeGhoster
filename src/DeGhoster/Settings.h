@@ -47,6 +47,8 @@ public:
     static int ClampZoom(int percent);
     // The first-start zoom: the given monitor scaling (dpi 240 -> 250 %), clamped.
     static int ZoomForDpi(unsigned dpi);
+    // The key under HKCU; DEGHOSTER_SETTINGS_ROOT replaces it for the tests.
+    static std::wstring RegistryKey();
 
 private:
     // Rewrites "<exe path>|<title>" opt-outs from before the per-program switch

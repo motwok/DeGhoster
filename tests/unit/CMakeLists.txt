@@ -15,7 +15,9 @@ add_executable(UnitTests UnitTests.cpp
   "${CMAKE_SOURCE_DIR}/src/DeGhoster/HoverButton.cpp"
   "${CMAKE_SOURCE_DIR}/src/DeGhoster/Gfx.cpp"
   "${CMAKE_SOURCE_DIR}/src/DeGhoster/Loc.cpp"
-  "${CMAKE_SOURCE_DIR}/src/DeGhoster/PopupMenu.cpp")
+  "${CMAKE_SOURCE_DIR}/src/DeGhoster/PopupMenu.cpp"
+  "${CMAKE_SOURCE_DIR}/src/DeGhoster/Autostart.cpp"
+  "${CMAKE_SOURCE_DIR}/src/DeGhoster/Sys.cpp")
 set_target_properties(UnitTests PROPERTIES OUTPUT_NAME "UnitTests")
 target_include_directories(UnitTests PRIVATE
   "${CMAKE_SOURCE_DIR}/src/DeGhoster"
