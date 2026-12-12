@@ -1778,14 +1778,13 @@ static void HookInjectorTests()
                   "no helper when its ready event cannot be created");
             CloseHandle(squat);
 
-            HANDLE f =
-                CreateFileW(h64.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-            DWORD written = 0;
-            WriteFile(f, "not a program", 13, &written, nullptr);
-            CloseHandle(f);
+            // A directory in its place: CreateProcess fails at once. (A file that is no
+            // program sends CreateProcess down the DOS fallback, which can hang.)
+            DeleteFileW(h64.c_str());
+            CreateDirectoryW(h64.c_str(), nullptr);
             Check(fi.ensure(self, me, nullptr) == HookInjector::Inject::Failed, "no helper when it cannot be started");
 
-            DeleteFileW(h64.c_str());
+            RemoveDirectoryW(h64.c_str());
             Check(fi.ensure(self, me, nullptr) == HookInjector::Inject::Failed,
                   "no helper when its file is gone after load");
             fi.removeAll();
