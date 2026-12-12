@@ -18,7 +18,7 @@
     "src/DeGhoster/Autostart.h":  "2df667480327de830c76879be7f6acf06cdef4b5",
     "src/DeGhoster/AutoZoom.cpp":  "de113598039e0dc971d1dc98ee78010a070da4e1",
     "src/DeGhoster/AutoZoom.h":  "8b012318aaf913ce1f9008efc6751ac69e4c438e",
-    "src/DeGhoster/CMakeLists.txt":  "32a08f83b2c04c6700ee118775a54ffe5b5970c7",
+    "src/DeGhoster/CMakeLists.txt":  "d19dde1500592add029dc1c5456d6edc1f527dc7",
     "src/DeGhoster/Controls.cpp":  "adaee1c8635d4e948191c2fd0ef3a0e90ff88314",
     "src/DeGhoster/Controls.h":  "536b6d954f25e1f3416e689d0f74f5cd6ecf5bd4",
     "src/DeGhoster/CursorImage.cpp":  "32a50b8af0983085ddd29ba9a1f7e492d16b9b7b",

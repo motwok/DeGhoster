@@ -1,11 +1,19 @@
 # Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 
 [CmdletBinding()]
-param([string]$Config = 'Debug', [switch]$DpiOnly)
+param([string]$Config = 'Debug', [switch]$DpiOnly, [switch]$NoBuild, [switch]$OnThisDesktop)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+
+# The driver moves the real mouse, changes the display scaling and kills
+# processes. That is for a throwaway VM, not for a desktop someone works on.
+if (-not $OnThisDesktop -and (Get-CimInstance Win32_ComputerSystem).Model -ne 'Virtual Machine') {
+    Write-Host "This run takes over mouse and display scaling; run it in the test VM." -ForegroundColor Red
+    Write-Host "To run it here anyway, pass -OnThisDesktop." -ForegroundColor Red
+    exit 1
+}
 
 function Resolve-CMake {
     $c = Get-Command cmake -ErrorAction SilentlyContinue
@@ -44,16 +52,18 @@ if ($running.Count) {
     exit 1
 }
 
-$cmake = Resolve-CMake
 $occ   = Resolve-OpenCppCoverage
 $out   = Join-Path $repo 'coverage'
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 
-Write-Host "==> Building $Config (x86 + x64) with PDBs..." -ForegroundColor Cyan
-& $cmake -S $repo -B "$repo\build\cmake\x86" -A Win32 | Out-Null
-& $cmake --build "$repo\build\cmake\x86" --config $Config
-& $cmake -S $repo -B "$repo\build\cmake\x64" -A x64 | Out-Null
-& $cmake --build "$repo\build\cmake\x64" --config $Config
+if (-not $NoBuild) {
+    $cmake = Resolve-CMake
+    Write-Host "==> Building $Config (x86 + x64) with PDBs..." -ForegroundColor Cyan
+    & $cmake -S $repo -B "$repo\build\cmake\x86" -A Win32 | Out-Null
+    & $cmake --build "$repo\build\cmake\x86" --config $Config
+    & $cmake -S $repo -B "$repo\build\cmake\x64" -A x64 | Out-Null
+    & $cmake --build "$repo\build\cmake\x64" --config $Config
+}
 
 # A throwaway settings root, like the integration tests use. The run toggles eyes
 # on real windows too (a WhatsApp ghost is listed next to the simulators), and
@@ -67,7 +77,7 @@ Get-ChildItem HKCU:\Software -ErrorAction SilentlyContinue |
 $settingsRoot = "Software\$settingsPrefix" + [guid]::NewGuid().ToString('N')
 $env:DEGHOSTER_SETTINGS_ROOT = $settingsRoot
 
-Write-Host "==> Starting guided coverage session (follow the on-screen steps)..." -ForegroundColor Cyan
+Write-Host "==> Starting the unattended run (hands off mouse and keyboard)..." -ForegroundColor Cyan
 Write-Host "    Settings for this run: HKCU\$settingsRoot (your own settings stay untouched)"
 $driverArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$repo\tools\manual-driver.ps1")
 if ($DpiOnly) { $driverArgs += '-DpiOnly' }
@@ -80,10 +90,12 @@ try {
         --export_type "cobertura:$out\manual.cobertura.xml" `
         --export_type "html:$out\manual-html" `
         -- powershell @driverArgs
+    $driverExit = $LASTEXITCODE
 } finally {
     Remove-Item -LiteralPath "HKCU:\$settingsRoot" -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item Env:\DEGHOSTER_SETTINGS_ROOT -ErrorAction SilentlyContinue
 }
+if ($driverExit -ne 0) { throw "The driver reported failed checks (exit $driverExit); coverage not stored." }
 
 # Commit these two files: the build server merges them into its combined report.
 Write-Host "==> Storing the manual run's coverage in tests\coverage-data..." -ForegroundColor Cyan
