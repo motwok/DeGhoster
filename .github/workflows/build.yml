@@ -12,6 +12,16 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Source checks (license header, ASCII-only code, string catalogs)
+        shell: pwsh
+        run: ./tests/check-sources.ps1
+
   build:
     name: Build & package (Windows x64/x86)
     runs-on: windows-latest

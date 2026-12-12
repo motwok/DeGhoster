@@ -541,7 +541,7 @@ public class CursorOverlayTests
                     "the overlay did not follow onto the second session window");
     }
 
-    // The number in the status window's title, "DeGhoster — N Ghosts".
+    // The number in the status window's title, "DeGhoster \u2014 N Ghosts".
     private static int Count(IntPtr host)
     {
         var sb = new StringBuilder(256);
