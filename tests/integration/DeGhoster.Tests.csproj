@@ -4,7 +4,7 @@
     Integration tests for DeGhoster. They launch the C++ artifacts from build\
     (GhostSim + DeGhoster) and assert that a ghost window gets neutralized
     (DWMWA_CLOAKED). Requires an interactive desktop with DWM. Run after the
-    native build (cmake workflows / tools/build.ps1).
+    native debug build (both debug presets, see docs/Build.md).
   -->
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>

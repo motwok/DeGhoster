@@ -51,7 +51,7 @@ void FillCircle(HDC hdc, RECT rc, BYTE alpha, COLORREF color)
     G::Graphics g(hdc);
     g.SetSmoothingMode(G::SmoothingModeAntiAlias);
     G::SolidBrush b(G::Color(alpha, GetRValue(color), GetGValue(color), GetBValue(color)));
-    g.FillEllipse(&b, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top);
+    g.FillEllipse(&b, (INT)rc.left, (INT)rc.top, (INT)(rc.right - rc.left), (INT)(rc.bottom - rc.top));
 }
 
 namespace {

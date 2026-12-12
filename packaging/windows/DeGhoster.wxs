@@ -13,11 +13,12 @@
                             register-autostart switch once per user at logon (which
                             writes the same tray-hidden Run entry into their hive).
 
-  Preprocessor variables (passed by packaging/build-msi.ps1 via -d):
+  Preprocessor variables (passed by packaging/windows/build-windows.ps1 via -d):
     Version         MSI ProductVersion  (major.minor.patch, e.g. 0.0.1)
-    VersionCsv      Active Setup version (comma form, e.g. 0,0,1,4)
-    ProductVersion4 Informational full version string (ARP "Comments")
+    VersionCsv      Active Setup version (comma form, e.g. 0,0,1,0)
+    ProductVersion4 The full version string (ARP "Comments")
     StageDir        directory holding the staged payload
+    LicenseRtf      the license as RTF for the license page
     ProjectUrl      publisher / support URL (ARP "URL info about")
     AssetsDir       directory holding app.ico
 -->
@@ -96,7 +97,7 @@
          tray tool); the user can switch to "all users" in the InstallScopeDlg. -->
     <Property Id="ApplicationFolderName" Value="DeGhoster" />
     <Property Id="WixAppFolder" Value="WixPerUserFolder" />
-    <WixVariable Id="WixUILicenseRtf" Value="$(var.StageDir)\License.rtf" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
 
     <ui:WixUI Id="WixUI_Advanced" />
 

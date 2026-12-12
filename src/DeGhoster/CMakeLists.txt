@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Native Win32 host (x64), dependency-free.
 add_executable(DeGhosterApp WIN32
   main.cpp
@@ -20,11 +21,9 @@ add_executable(DeGhosterApp WIN32
   Autostart.cpp
   Sys.cpp
   DeGhoster.rc)
-set_target_properties(DeGhosterApp PROPERTIES OUTPUT_NAME "DeGhoster")
-target_compile_definitions(DeGhosterApp PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_compile_features(DeGhosterApp PRIVATE cxx_std_17)
-# Source is UTF-8 (em dash, copyright sign): make MSVC read it as such.
-target_compile_options(DeGhosterApp PRIVATE "/utf-8")
+deghoster_target_settings(DeGhosterApp)
+# Linked next to its object files, not into build/: see the MUI split below.
+set_target_properties(DeGhosterApp PROPERTIES OUTPUT_NAME "DeGhoster" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 # Share the host<->hook message constants.
 target_include_directories(DeGhosterApp PRIVATE "${CMAKE_SOURCE_DIR}/src/DeGhoster.Hook")
 target_link_libraries(DeGhosterApp PRIVATE comctl32 dwmapi shell32 uxtheme gdiplus user32 gdi32
@@ -32,7 +31,7 @@ target_link_libraries(DeGhosterApp PRIVATE comctl32 dwmapi shell32 uxtheme gdipl
 # Manifest comes from DeGhoster.rc; suppress the linker-generated one.
 target_link_options(DeGhosterApp PRIVATE "/MANIFEST:NO")
 
-set(_out "${CMAKE_SOURCE_DIR}/build")
+set(_out "${DEGHOSTER_OUTPUT_DIR}")
 # NOTE: the host exe is intentionally NOT linked straight into build/. The
 # en-US MUI split (below) reads the freshly linked, full exe via
 # $<TARGET_FILE:DeGhosterApp> and writes the language-neutral module to

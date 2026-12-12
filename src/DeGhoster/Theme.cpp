@@ -26,8 +26,8 @@
 
 bool IsOsDark()
 {
-    // Test override (same env-override pattern as DEGHOSTER_UILANG /
-    // DEGHOSTER_SETTINGS_ROOT): force light or dark regardless of the OS setting.
+#ifdef DEGHOSTER_TEST_HOOKS
+    // Test builds: force light or dark regardless of the OS setting.
     wchar_t forced[16];
     DWORD fn = GetEnvironmentVariableW(L"DEGHOSTER_FORCE_THEME", forced, 16);
     if (fn > 0 && fn < 16) {
@@ -36,6 +36,7 @@ bool IsOsDark()
         if (lstrcmpiW(forced, L"dark") == 0)
             return true;
     }
+#endif
 
     HKEY k;
     DWORD v = 1, sz = sizeof(v);

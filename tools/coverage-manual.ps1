@@ -1,7 +1,9 @@
-# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The formerly manual test: tools\manual-driver.ps1 drives DeGhoster with the real mouse under
+# OpenCppCoverage. Stores the result in tests\coverage-data\manual.* for the build server's gate.
 
 [CmdletBinding()]
-param([string]$Config = 'Debug', [switch]$DpiOnly, [switch]$NoBuild, [switch]$OnThisDesktop)
+param([switch]$DpiOnly, [switch]$NoBuild, [switch]$OnThisDesktop)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -15,17 +17,6 @@ if (-not $OnThisDesktop -and (Get-CimInstance Win32_ComputerSystem).Model -ne 'V
     exit 1
 }
 
-function Resolve-CMake {
-    $c = Get-Command cmake -ErrorAction SilentlyContinue
-    if ($c) { return $c.Source }
-    foreach ($pat in @(
-        "$env:ProgramFiles\CMake\bin\cmake.exe",
-        "$env:ProgramFiles\Microsoft Visual Studio\*\*\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe")) {
-        $hit = Get-ChildItem -Path $pat -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($hit) { return $hit.FullName }
-    }
-    throw "cmake not found."
-}
 function Resolve-OpenCppCoverage {
     $c = Get-Command OpenCppCoverage.exe -ErrorAction SilentlyContinue
     if ($c) { return $c.Source }
@@ -53,16 +44,14 @@ if ($running.Count) {
 }
 
 $occ   = Resolve-OpenCppCoverage
-$out   = Join-Path $repo 'coverage'
-New-Item -ItemType Directory -Path $out -Force | Out-Null
+$out   = Join-Path $repo 'build'
 
 if (-not $NoBuild) {
-    $cmake = Resolve-CMake
-    Write-Host "==> Building $Config (x86 + x64) with PDBs..." -ForegroundColor Cyan
-    & $cmake -S $repo -B "$repo\build\cmake\x86" -A Win32 | Out-Null
-    & $cmake --build "$repo\build\cmake\x86" --config $Config
-    & $cmake -S $repo -B "$repo\build\cmake\x64" -A x64 | Out-Null
-    & $cmake --build "$repo\build\cmake\x64" --config $Config
+    Write-Host "==> Building the debug presets (x86 + x64)..." -ForegroundColor Cyan
+    foreach ($a in 'x86', 'x64') {
+        cmd /c "cd /d `"$repo`" && tools\win-env.cmd $a cmake --preset windows-$a-debug && tools\win-env.cmd $a cmake --build --preset windows-$a-debug"
+        if ($LASTEXITCODE -ne 0) { throw "The $a build failed." }
+    }
 }
 
 # A throwaway settings root, like the integration tests use. The run toggles eyes
@@ -86,9 +75,7 @@ try {
         --sources "$repo\src" `
         --modules "$repo\build" `
         --cover_children --quiet `
-        --export_type "binary:$out\manual.cov" `
-        --export_type "cobertura:$out\manual.cobertura.xml" `
-        --export_type "html:$out\manual-html" `
+        --export_type "cobertura:$out\coverage-manual.xml" `
         -- powershell @driverArgs
     $driverExit = $LASTEXITCODE
 } finally {
@@ -99,23 +86,6 @@ if ($driverExit -ne 0) { throw "The driver reported failed checks (exit $driverE
 
 # Commit these two files: the build server merges them into its combined report.
 Write-Host "==> Storing the manual run's coverage in tests\coverage-data..." -ForegroundColor Cyan
-& (Join-Path $PSScriptRoot 'coverage-normalize.ps1') -In "$out\manual.cobertura.xml" `
+& (Join-Path $PSScriptRoot 'coverage-normalize.ps1') -In "$out\coverage-manual.xml" `
     -Out "$repo\tests\coverage-data\manual.cobertura.xml" `
     -Fingerprint "$repo\tests\coverage-data\manual.fingerprint.json" -CoveredOnly
-if (Test-Path "$out\coverage.cobertura.xml") {
-    & (Join-Path $PSScriptRoot 'coverage-report.ps1') -Ci "$out\coverage.cobertura.xml" -OutDir $out
-}
-
-$auto = Join-Path $out 'auto.cov'
-if (Test-Path $auto) {
-    Write-Host "==> Merging automated + manual coverage..." -ForegroundColor Cyan
-    & $occ `
-        --input_coverage "$auto" `
-        --input_coverage "$out\manual.cov" `
-        --export_type "cobertura:$out\merged.cobertura.xml" `
-        --export_type "html:$out\merged-html"
-    Write-Host "Merged report: $out\merged-html\index.html" -ForegroundColor Green
-} else {
-    Write-Host "No coverage\auto.cov found - run tools\coverage.ps1 first to get a merged total." -ForegroundColor Yellow
-    Write-Host "Manual-only report: $out\manual-html\index.html" -ForegroundColor Green
-}

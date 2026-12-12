@@ -2,12 +2,10 @@ name: Build
 
 on:
   pull_request:
-    branches: [ master ]
-  workflow_dispatch:
+    branches: [master]
   push:
-    branches: [ master ]
-  release:
-    types: [ published ]
+    branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,135 +15,61 @@ jobs:
     name: Checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Source checks (license header, ASCII-only code, string catalogs)
-        shell: pwsh
-        run: ./tools/check-sources.ps1
-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sources and catalogs
+        run: python3 tools/check_sources.py
       - name: clang-format
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "clang-format==22.1.3"
           git ls-files '*.cpp' '*.h' | xargs "$RUNNER_TEMP/venv/bin/clang-format" --dry-run --Werror
 
-  build:
-    name: Build & package (Windows x64/x86)
+  # The debug build (with the test entry points) under OpenCppCoverage: unit and
+  # integration tests, x64 and x86. The tests that need a visible mouse cursor run
+  # in the local run instead (tests/coverage-data, see docs/Build.md).
+  tests:
+    name: Tests (Windows x64/x86)
     runs-on: windows-latest
-    permissions:
-      contents: write
+    timeout-minutes: 60
     steps:
-      - name: Checkout (full history for GitVersion)
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
         with:
-          wix: 'true'
-
-      - name: Package ZIP + MSI
-        shell: pwsh
-        run: ./tools/build.ps1 -PackageOnly
-
-      - name: Integration tests (neutralization, x64 + x86)
-        shell: pwsh
-        run: dotnet test tests/integration/DeGhoster.Tests.csproj -c Release --nologo --filter "Category!=InteractiveInput"
-
-      - name: MSI smoke test (install, start, quit, uninstall)
-        shell: pwsh
-        run: ./tools/smoke-msi.ps1
-
-      - name: Read version
-        id: ver
-        shell: pwsh
-        run: |
-          $v = Get-Content build/version.json | ConvertFrom-Json
-          "fullSemVer=$($v.fullSemVer)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-
-      - name: Upload artifacts (ZIP + MSI)
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: DeGhoster-${{ steps.ver.outputs.fullSemVer }}-win-x64
-          path: |
-            dist/*.zip
-            dist/*.msi
-          if-no-files-found: error
-
-      - name: Attach artifacts to the release
-        if: github.event_name == 'release'
-        shell: pwsh
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          $assets = Get-ChildItem dist/*.zip, dist/*.msi | ForEach-Object FullName
-          gh release upload "$env:RELEASE_TAG" $assets --clobber
-
-  coverage:
-    name: Coverage (OpenCppCoverage)
-    if: github.event_name != 'release'
-    runs-on: windows-latest
-    steps:
-      - name: Checkout (full history for GitVersion)
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - uses: ./.github/actions/setup
-        with:
-          config: Debug
           coverage: 'true'
-
-      # Two runs merged into one report: OpenCppCoverage drives one command each,
-      # and measuring only the integration tests left everything the native unit
-      # tests cover out of the numbers.
-      - name: Run native unit tests under OpenCppCoverage
-        shell: pwsh
-        run: |
-          OpenCppCoverage.exe `
-            --sources "$env:GITHUB_WORKSPACE\src" `
-            --modules build `
-            --cover_children --quiet `
-            --export_type binary:coverage\unit.cov `
-            -- build\UnitTests.exe
-
-      - name: Run integration tests under OpenCppCoverage
-        shell: pwsh
-        run: |
-          OpenCppCoverage.exe `
-            --sources "$env:GITHUB_WORKSPACE\src" `
-            --modules build `
-            --cover_children --quiet `
-            --export_type binary:coverage\integration.cov `
-            -- dotnet test tests\integration\DeGhoster.Tests.csproj -c Release --nologo --filter "Category!=InteractiveInput" --disable-build-servers
-
-      - name: Merge coverage
-        shell: pwsh
-        run: |
-          OpenCppCoverage.exe `
-            --input_coverage coverage\unit.cov `
-            --input_coverage coverage\integration.cov `
-            --export_type cobertura:coverage\coverage.cobertura.xml `
-            --export_type html:coverage\html
-
-      # Two reports: this run's tests only, and combined with the committed results
-      # of the tests the runner cannot do (visible mouse cursor, manual steps; see
-      # tests/coverage-data and docs/Build.md). Both totals go to the job summary.
-      - name: Coverage reports (CI only / combined with local + manual tests)
-        shell: pwsh
-        run: |
-          dotnet tool restore
-          ./tools/coverage-report.ps1 -Ci coverage/coverage.cobertura.xml -OutDir coverage -Gate
-
-      - name: Upload coverage report
+      - name: Test with coverage
+        shell: cmd
+        run: tools\coverage-windows.cmd
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        uses: actions/upload-artifact@v7
         with:
-          name: coverage
-          path: coverage/**
-          if-no-files-found: warn
+          name: coverage-windows
+          path: build/coverage-windows.xml
+
+  # This run's coverage merged with the committed local and manual runs, line by
+  # line: below 100 % the job fails and lists every line not covered.
+  coverage:
+    name: Coverage
+    needs: [tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-windows
+          path: cover
+      - name: Merge and gate (100 %)
+        run: |
+          status=0
+          python3 tools/coverage_merge.py --committed tests/coverage-data --out coverage-merged.xml \
+            cover/coverage-windows.xml > report.txt 2>&1 || status=$?
+          cat report.txt
+          { echo '## Coverage'; echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage-merged.xml
 
   # A PR that changes code under src/ can only merge once the unattended "manual" run
   # (tools/coverage-manual.ps1) has been done on exactly that code and its result
@@ -158,11 +82,131 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout (with the base commit)
-        uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-
       - name: Compare the manual run with the code
+        run: python3 tools/check_manual_coverage.py --base "${{ github.event.pull_request.base.sha }}"
+
+  version:
+    name: Version
+    needs: [checks, tests, coverage]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      release: ${{ steps.changed.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Release? Only the tip of master with product changes since the last release
+        id: changed
+        run: |
+          release=false
+          last=
+          tip=$(git ls-remote origin refs/heads/master | cut -f1)
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF" = refs/heads/master ] && [ "$tip" = "$GITHUB_SHA" ]; then
+            last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+            if [ -z "$last" ] || ! git diff --quiet "$last" HEAD -- src packaging CMakeLists.txt CMakePresets.json cmake dotnet-tools.json assets LICENSE NOTICE; then
+              release=true
+            fi
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "release: $release (last ${last:-none})" >> "$GITHUB_STEP_SUMMARY"
+      - name: Next version
+        id: drafter
+        if: steps.changed.outputs.release == 'true'
+        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        with:
+          config-name: release-drafter.yml
+          commitish: ${{ github.sha }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Version
+        id: version
+        run: |
+          v="${{ steps.drafter.outputs.resolved_version }}"
+          if [ "${{ steps.changed.outputs.release }}" = true ]; then
+            [ -n "$v" ] || { echo "no version resolved"; exit 1; }
+          else
+            v=0.0.0
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "version: $v" >> "$GITHUB_STEP_SUMMARY"
+
+  # The release programs (no test entry points) with the version stamped in, both
+  # packages, and the smoke test of what a user installs.
+  packages:
+    name: Packages (Windows x64/x86)
+    needs: [version]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Build
+        shell: cmd
+        run: |
+          for %%a in (x86 x64) do (
+            call tools\win-env.cmd %%a cmake --preset windows-%%a-release -DDEGHOSTER_VERSION=%VERSION% || exit /b 1
+            call tools\win-env.cmd %%a cmake --build --preset windows-%%a-release || exit /b 1
+          )
+      - name: No test entry points in the release programs
+        shell: bash
+        run: |
+          # The strings are UTF-16 in the programs.
+          pattern=$(printf 'D\\x00E\\x00G\\x00H\\x00O\\x00S\\x00T\\x00E\\x00R\\x00_\\x00')
+          programs=$(ls build/release/*.exe build/release/*.dll)
+          ! grep -l -a -P "$pattern|DEGHOSTER_" $programs || { echo "test entry points in a release program"; exit 1; }
+      - name: Packages
         shell: pwsh
-        run: ./tools/check-manual-coverage.ps1 -Base "${{ github.event.pull_request.base.sha }}"
+        run: packaging/windows/build-windows.ps1 -BinDir build/release -Version $env:VERSION -OutDir dist
+      - name: Smoke test
+        shell: pwsh
+        run: packaging/smoke/smoke-windows.ps1 -Dir dist -Version $env:VERSION
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-windows
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: [version, packages]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    # One release at a time: tag, packages and notes belong to one commit.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-windows
+          path: dist
+      - name: Checksums
+        run: sh packaging/checksums.sh dist
+      - name: Release notes as draft
+        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        with:
+          config-name: release-drafter.yml
+          commitish: ${{ github.sha }}
+          version: ${{ env.VERSION }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Attach all packages, then publish
+        run: |
+          gh release upload "v$VERSION" dist/* --clobber
+          gh release edit "v$VERSION" --draft=false --target "$GITHUB_SHA" --latest

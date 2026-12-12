@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Native x64/x86 hook DLL for DeGhoster.
 # exports.def gives the entry points plain, undecorated names on BOTH bitnesses
 # (x86 __stdcall would otherwise export _DgInstallHook@8 and break GetProcAddress).
@@ -11,12 +12,5 @@ else()
 endif()
 set_target_properties(DeGhoster.Hook PROPERTIES OUTPUT_NAME "DeGhoster.Hook${_bits}" PREFIX "")
 
-target_compile_definitions(DeGhoster.Hook PRIVATE UNICODE _UNICODE)
+deghoster_target_settings(DeGhoster.Hook)
 target_link_libraries(DeGhoster.Hook PRIVATE user32 dwmapi)
-
-# Emit the finished DLL flat into <repo>/build/ (for all configurations); the import lib stays in the CMake tree.
-set(_out "${CMAKE_SOURCE_DIR}/build")
-set_target_properties(DeGhoster.Hook PROPERTIES
-  RUNTIME_OUTPUT_DIRECTORY         "${_out}"
-  RUNTIME_OUTPUT_DIRECTORY_DEBUG   "${_out}"
-  RUNTIME_OUTPUT_DIRECTORY_RELEASE "${_out}")
