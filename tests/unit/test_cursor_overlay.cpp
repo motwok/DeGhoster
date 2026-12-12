@@ -27,7 +27,8 @@ TEST(CursorOverlay, Basics)
         EXPECT_TRUE(SendMessageW(w, WM_NCHITTEST, 0, 0) == HTTRANSPARENT) << "the overlay never takes a hit test";
         EXPECT_TRUE(SendMessageW(w, WM_MOUSEACTIVATE, 0, 0) == MA_NOACTIVATE) << "the overlay never activates";
         DWORD affinity = 0xFF;
-        EXPECT_TRUE(GetWindowDisplayAffinity(w, &affinity) && affinity == WDA_NONE) << "the overlay is captured normally while it shows nothing inverting";
+        EXPECT_TRUE(GetWindowDisplayAffinity(w, &affinity) && affinity == WDA_NONE)
+            << "the overlay is captured normally while it shows nothing inverting";
     }
     EXPECT_TRUE(ov.invertsForReal()) << "this Windows lets the overlay invert for real";
     SendMessageW(w, WM_TIMER, 1, 0); // a refresh tick with nothing shown stops itself
@@ -145,14 +146,16 @@ TEST(CursorOverlay, CursorOverlaySession)
     {
         CreationTrap trap(L"DeGhosterCursorOverlayXor", false, WS_EX_LAYERED);
         CursorOverlay ov;
-        EXPECT_TRUE(ov.create(inst) && !ov.invertsForReal()) << "without a layered XOR window the overlay cannot invert";
+        EXPECT_TRUE(ov.create(inst) && !ov.invertsForReal())
+            << "without a layered XOR window the overlay cannot invert";
         ov.destroy();
     }
     {
         CursorOverlay ov;
         ov.create(inst);
         HWND w = FindOwnWindow(L"DeGhosterCursorOverlay");
-        EXPECT_TRUE(SendMessageW(w, WM_SETTINGCHANGE, SPI_SETCURSORS, 0) == 0) << "a new pointer scheme is taken note of";
+        EXPECT_TRUE(SendMessageW(w, WM_SETTINGCHANGE, SPI_SETCURSORS, 0) == 0)
+            << "a new pointer scheme is taken note of";
         ov.destroy();
     }
 

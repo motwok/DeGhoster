@@ -18,7 +18,8 @@ $repo = Split-Path -Parent $PSScriptRoot
 $data = Join-Path $repo 'tests\coverage-data'
 New-Item -ItemType Directory -Path $data -Force | Out-Null
 
-[xml]$x = Get-Content -LiteralPath (Join-Path $repo $In) -Raw
+$path = if ([IO.Path]::IsPathRooted($In)) { $In } else { Join-Path $repo $In }
+[xml]$x = Get-Content -LiteralPath $path -Raw
 $hits = @{}
 foreach ($cls in $x.SelectNodes('//class')) {
     $name = $cls.GetAttribute('filename').Replace('\', '/')

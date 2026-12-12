@@ -48,7 +48,7 @@ if ($running.Count) {
 $occ   = Resolve-OpenCppCoverage
 $bin   = Join-Path $repo 'build\coverage'
 $out   = Join-Path $repo 'build'
-if (-not (Test-Path (Join-Path $bin 'DeGhoster.exe'))) { throw "No coverage build in $bin: build the coverage presets first." }
+if (-not (Test-Path (Join-Path $bin 'DeGhoster.exe'))) { throw "No coverage build in ${bin}: build the coverage presets first." }
 
 # A throwaway settings root, like the integration tests use. The run toggles eyes
 # on real windows too (a WhatsApp ghost is listed next to the simulators), and
