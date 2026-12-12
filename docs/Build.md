@@ -1,8 +1,6 @@
 # DeGhoster — Build & Packaging
 
-How to build DeGhoster and produce the ZIP and MSI artifacts. See also
-[Architecture.md](Architecture.md), [Specification.md](Specification.md) and the
-[ADRs](adr/README.md) (esp. [0008](adr/0008-versioning-and-packaging.md)).
+How to build DeGhoster and produce the ZIP and MSI artifacts.
 
 ## Prerequisites
 
@@ -47,8 +45,7 @@ dist/                     finished ZIP/MSI artifacts (gitignored)
 
 ## Versioning
 
-The version is derived from git via **GitVersion**
-([ADR-0008](adr/0008-versioning-and-packaging.md)). `cmake/Version.cmake` runs at
+The version is derived from git via **GitVersion**. `cmake/Version.cmake` runs at
 every configure, generates `src/Version.h` from `src/Version.h.in`, and stamps a
 `VERSIONINFO` resource (via `src/version.rc`) into **all four** binaries. It also
 writes `build/version.json`, the single source of truth for artifact names and the
@@ -112,7 +109,7 @@ sync, and are named after the version (e.g. `DeGhoster-1.0.0-win-x64.{zip,msi}`)
   - **Per-user / per-machine** via `WixUI_Advanced`'s `InstallScopeDlg` (default:
     per-user, `%LocalAppData%\Apps\DeGhoster`, no admin; "Global" → `Program Files`).
   - **Start-menu shortcut** and a **"Launch DeGhoster"** finish-page checkbox.
-  - **Autostart always per-user** ([ADR-0007](adr/0007-per-user-autostart.md)):
+  - **Autostart always per-user**:
     a direct HKCU `Run` value for per-user installs; **Active Setup** (running
     `DeGhoster.exe --register-autostart` per user at logon) for per-machine installs.
     The Run value launches the app with `--taskbar`, so sign-in starts it hidden in
@@ -138,8 +135,7 @@ Select specific languages silently with `ADDLOCAL`, e.g.
 
 ## Tests
 
-Integration tests live in `tests/` and prove the actual neutralization end to end
-([ADR-0010](adr/0010-integration-tests.md)):
+Integration tests live in `tests/` and prove the actual neutralization end to end:
 
 - **`tests/GhostSim`** (C++, built for x64 **and** x86 as `build\GhostSim64.exe` /
   `GhostSim32.exe`) creates a real ghost window matching every `IsBlocker` criterion.
@@ -308,8 +304,7 @@ run has to be repeated. Check locally before pushing with
 The workflow lets CMake pick the runner's default Visual Studio generator (so it isn't
 pinned to a specific VS version) and installs the WiX CLI + UI/Util extensions for the
 MSI. Release notes for that release are drafted separately by
-[Release Drafter](../.github/workflows/release-drafter.yml)
-([ADR-0009](adr/0009-automated-release-notes.md)).
+[Release Drafter](../.github/workflows/release-drafter.yml).
 
 A separate [Coverage](../.github/workflows/coverage.yml) workflow builds Debug and
 publishes two coverage reports as an artifact on pushes and PRs — the CI's own
