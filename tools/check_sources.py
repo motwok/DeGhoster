@@ -7,7 +7,7 @@ match.
   "Copyright (c) Emmo Emminghaus" and "SPDX-License-Identifier: AGPL-3.0-or-later". Data and
   configuration without comments (JSON, the GitHub settings) and the notices of others are left out.
 - Code holds no raw non-ASCII character; write it as an escape (\\uXXXX). The string catalogs
-  (src/DeGhoster/strings_*.rc) are data and may hold UTF-8.
+  (src/lang/strings_*.rc) are data and may hold UTF-8.
 - Every catalog defines exactly the string ids of strings_en.rc, every id that resource.h declares is in
   strings_en.rc, and every catalog is built (cmake/Languages.cmake).
 """
@@ -18,9 +18,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = ("Copyright (c) Emmo Emminghaus", "SPDX-License-Identifier: AGPL-3.0-or-later")
-CODE_SUFFIXES = {".cpp", ".h", ".rc", ".cs", ".ps1", ".psm1", ".wxs",
-                 ".py", ".sh", ".cmd", ".cmake", ".in", ".def", ".manifest", ".csproj"}
-CATALOG_DIR = "src/DeGhoster/"
+CODE_SUFFIXES = {".cpp", ".h", ".rc", ".ps1", ".psm1", ".wxs",
+                 ".py", ".sh", ".cmd", ".cmake", ".in", ".def", ".manifest"}
+CATALOG_DIR = "src/lang/"
 
 
 def tracked_files() -> list[str]:

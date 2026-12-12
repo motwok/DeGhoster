@@ -7,12 +7,40 @@
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
-      "cacheVariables": { "CMAKE_CXX_COMPILER": "cl", "CMAKE_C_COMPILER": "cl" }
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": { "CMAKE_CXX_COMPILER": "cl", "CMAKE_C_COMPILER": "cl", "VCPKG_MANIFEST_FEATURES": "" }
+    },
+    {
+      "name": "x64",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static" }
+    },
+    {
+      "name": "x86",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x86-windows-static" }
     },
     {
       "name": "debug",
       "hidden": true,
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "DEGHOSTER_TESTS": "ON", "DEGHOSTER_TEST_HOOKS": "ON" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "DEGHOSTER_TESTS": "ON",
+        "DEGHOSTER_TEST_HOOKS": "ON",
+        "DEGHOSTER_OUTPUT_DIR": "${sourceDir}/build/debug"
+      }
+    },
+    {
+      "name": "coverage",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "DEGHOSTER_TESTS": "ON",
+        "DEGHOSTER_TEST_HOOKS": "ON",
+        "DEGHOSTER_OUTPUT_DIR": "${sourceDir}/build/coverage"
+      }
     },
     {
       "name": "release",
@@ -24,18 +52,28 @@
         "DEGHOSTER_OUTPUT_DIR": "${sourceDir}/build/release"
       }
     },
-    { "name": "windows-x64-debug", "inherits": ["base", "debug"] },
-    { "name": "windows-x64-release", "inherits": ["base", "release"] },
-    { "name": "windows-x86-debug", "inherits": ["base", "debug"] },
-    { "name": "windows-x86-release", "inherits": ["base", "release"] }
+    {
+      "name": "tests",
+      "hidden": true,
+      "cacheVariables": { "VCPKG_MANIFEST_FEATURES": "tests" }
+    },
+    { "name": "windows-x64-debug", "inherits": ["tests", "x64", "debug"] },
+    { "name": "windows-x64-coverage", "inherits": ["tests", "x64", "coverage"] },
+    { "name": "windows-x64-release", "inherits": ["x64", "release"] },
+    { "name": "windows-x86-debug", "inherits": ["x86", "debug"] },
+    { "name": "windows-x86-coverage", "inherits": ["x86", "coverage"] },
+    { "name": "windows-x86-release", "inherits": ["x86", "release"] }
   ],
   "buildPresets": [
     { "name": "windows-x64-debug", "configurePreset": "windows-x64-debug" },
+    { "name": "windows-x64-coverage", "configurePreset": "windows-x64-coverage" },
     { "name": "windows-x64-release", "configurePreset": "windows-x64-release" },
     { "name": "windows-x86-debug", "configurePreset": "windows-x86-debug" },
+    { "name": "windows-x86-coverage", "configurePreset": "windows-x86-coverage" },
     { "name": "windows-x86-release", "configurePreset": "windows-x86-release" }
   ],
   "testPresets": [
-    { "name": "windows-x64-debug", "configurePreset": "windows-x64-debug", "output": { "outputOnFailure": true } }
+    { "name": "windows-x64-debug", "configurePreset": "windows-x64-debug", "output": { "outputOnFailure": true } },
+    { "name": "windows-x64-coverage", "configurePreset": "windows-x64-coverage", "output": { "outputOnFailure": true } }
   ]
 }

@@ -2,7 +2,7 @@
 # Localization languages (single source of truth for the build).
 # en-US is the ultimate fallback and stays embedded in the exe, so it is NOT
 # listed here. Each entry: "<culture>=<LANGID hex>=<rc file>".
-# Consumed by src/DeGhoster.Lang (builds resource sources) and src/DeGhoster
+# Consumed by src/lang (builds resource sources) and src/apps/deghoster
 # (muirct split into <culture>\DeGhoster.exe.mui).
 set(DEGHOSTER_LANGS
   "de-DE=0x0407=strings_de.rc"
