@@ -18,6 +18,7 @@ add_executable(DeGhosterApp WIN32
   Gfx.cpp
   Loc.cpp
   Autostart.cpp
+  Sys.cpp
   DeGhoster.rc)
 set_target_properties(DeGhosterApp PROPERTIES OUTPUT_NAME "DeGhoster")
 target_compile_definitions(DeGhosterApp PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)

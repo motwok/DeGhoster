@@ -49,7 +49,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
                 }
             LocalFree(argv);
         }
-        if (quit) return MainWindow::requestShutdown(30000) ? 0 : 1;
+        if (quit)
+            return MainWindow::requestShutdown(30000) ? 0 : 1;
     }
 
     // Single instance: a second launch (e.g. autostart + a manual start) would give
@@ -61,8 +62,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
     // not allowed to open, typically one running elevated. That is still "already
     // running": treating the null handle as "first instance" started a second tray
     // icon and a second engine fighting over the same windows.
-    const bool alreadyRunning = instanceMutex ? (mutexErr == ERROR_ALREADY_EXISTS)
-                                              : (mutexErr == ERROR_ACCESS_DENIED);
+    const bool alreadyRunning = instanceMutex ? (mutexErr == ERROR_ALREADY_EXISTS) : (mutexErr == ERROR_ACCESS_DENIED);
     if (alreadyRunning) {
         MainWindow::activateExisting();
         return 0;
@@ -86,19 +86,22 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
 
     loc::init();
     gfx::GdiPlus gdiplus;
-    INITCOMMONCONTROLSEX icc{ sizeof(icc),
-        ICC_LISTVIEW_CLASSES | ICC_LINK_CLASS | ICC_BAR_CLASSES | ICC_STANDARD_CLASSES };
+    INITCOMMONCONTROLSEX icc{sizeof(icc),
+                             ICC_LISTVIEW_CLASSES | ICC_LINK_CLASS | ICC_BAR_CLASSES | ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&icc);
 
     MainWindow window;
-    if (!window.create(inst, startHidden)) return 1;
+    if (!window.create(inst, startHidden))
+        return 1;
 
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) {
         HWND info = InfoWindow::ActiveHandle();
-        if (info && IsDialogMessageW(info, &m)) continue;
+        if (info && IsDialogMessageW(info, &m))
+            continue;
         HWND settings = SettingsWindow::ActiveHandle();
-        if (settings && IsDialogMessageW(settings, &m)) continue;
+        if (settings && IsDialogMessageW(settings, &m))
+            continue;
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }

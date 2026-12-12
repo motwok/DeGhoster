@@ -35,6 +35,9 @@ public static class MD {
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f,int x,int y,uint d,IntPtr e);
   [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int cx,int cy,uint f);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out RECT r);
   [DllImport("user32.dll")] static extern bool GetMenuItemRect(IntPtr h,IntPtr m,uint i,out RECT r);
   [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint a,uint p,ref int v,uint f);
@@ -228,6 +231,25 @@ if (-not $DpiOnly) {
             Report "'Status Window' by mouse closes the menu and shows the window" (
                 (WaitFor { (OwnWindow '#32768') -eq [IntPtr]::Zero }) -and (WaitFor { [MD]::IsWindowVisible($main) }))
         }
+        foreach ($entry in @(@{ id = 2005; cls = 'DeGhosterSettingsWindow'; name = 'Settings' },   # IDM_SETTINGS
+                            @{ id = 2003; cls = 'DeGhosterInfoWindow'; name = 'About' })) {       # IDM_INFO
+            $tm = OpenTrayMenu
+            if ($tm) { Click (ItemRect $tm $entry.id) }
+            Report "'$($entry.name)' in the tray menu opens its window" (WaitFor { (OwnWindow $entry.cls) -ne [IntPtr]::Zero })
+            [void][MD]::PostMessage((OwnWindow $entry.cls), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)   # WM_CLOSE
+            [void](WaitFor { (OwnWindow $entry.cls) -eq [IntPtr]::Zero })
+        }
+
+        # Minimized, the status window comes back from the tray icon restored.
+        [void][MD]::ShowWindow($main, 6)                               # SW_MINIMIZE
+        Click $tray.rect
+        Report "a left click restores the minimized status window" (WaitFor { -not [MD]::IsIconic($main) -and [MD]::IsWindowVisible($main) })
+        # Squeezed narrow, the list keeps a usable title column.
+        $r0 = [MD]::Rect($main)
+        [void][MD]::SetWindowPos($main, [IntPtr]::Zero, 0, 0, 120, ($r0.bottom - $r0.top), 0x0016)  # NOMOVE|NOZORDER|NOACTIVATE
+        Start-Sleep -Milliseconds 400
+        [void][MD]::SetWindowPos($main, [IntPtr]::Zero, 0, 0, ($r0.right - $r0.left), ($r0.bottom - $r0.top), 0x0016)
+        Report "the narrow status window survived" ([MD]::IsWindow($main))
     }
     Away
 }
@@ -272,6 +294,20 @@ if (-not $DpiOnly) {
         try { $fs = [IO.File]::Open($p, 'Open', 'ReadWrite', 'None'); $fs.Close(); $free = $true } catch { }
         Report "$d is no longer locked" $free
     }
+
+    Section 'Step 5: no windows, quit from the tray'
+    foreach ($p in @($g64, $g32)) { try { if (-not $p.HasExited) { $p.Kill() } } catch { } }
+    $dg = Start-Process (Join-Path $build 'DeGhoster.exe') -PassThru
+    [void](WaitFor { [MD]::FindWindow('DeGhosterMainWindow', [NullString]::Value) -ne [IntPtr]::Zero } 15)
+    $main = [MD]::FindWindow('DeGhosterMainWindow', [NullString]::Value)
+    $tray = PromoteTrayIcon
+    $tm = if ($tray.ok) { OpenTrayMenu } else { $null }
+    Report "the tray menu opens with no windows to list" ($null -ne $tm)
+    if ($tm) {
+        Report "it lists no window entry" ($null -eq (ItemRect $tm 3000))
+        Click (ItemRect $tm 2004)                                        # IDM_QUIT
+    }
+    Report "'Exit' in the tray menu ends DeGhoster" (WaitFor { $dg.HasExited } 10)
 }
 
 try { if (-not $dg.HasExited) { $dg.Kill() } } catch { }

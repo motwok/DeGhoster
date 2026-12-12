@@ -84,8 +84,8 @@ public:
     static bool IsRailWindow(HWND);
 
 private:
-    static void CALLBACK OnWinEvent(HWINEVENTHOOK, DWORD event, HWND, LONG idObject,
-                                    LONG idChild, DWORD thread, DWORD time);
+    static void CALLBACK OnWinEvent(HWINEVENTHOOK, DWORD event, HWND, LONG idObject, LONG idChild, DWORD thread,
+                                    DWORD time);
     static LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
 
     bool active() const { return enabled_ && !locked_ && wnd_; }
@@ -94,8 +94,8 @@ private:
     bool render(HCURSOR cursor, UINT dpi, int zoom);
     bool paint(POINT cursorPos);
     void paintXor(POINT cursorPos);
-    int effectiveZoom(HWND root, UINT dpi);   // fixed zoom, or the window's automatic one
-    int TargetHeight(UINT dpi);               // local arrow height on screen, cached per DPI
+    int effectiveZoom(HWND root, UINT dpi); // fixed zoom, or the window's automatic one
+    int TargetHeight(UINT dpi);             // local arrow height on screen, cached per DPI
     void place(POINT cursorPos);
     void hide();
     void hideSystemCursor(bool hide);
@@ -105,8 +105,8 @@ private:
     bool enabled_ = false, locked_ = false;
     int zoom_ = 100;
     bool auto_ = false;
-    std::unordered_map<HWND, AutoZoom> autos_;   // per session window
-    std::unordered_map<UINT, int> targets_;      // dpi -> local arrow height
+    std::unordered_map<HWND, AutoZoom> autos_; // per session window
+    std::unordered_map<UINT, int> targets_;    // dpi -> local arrow height
 
     // The current cursor's picture at source size, read once per shape.
     cursorimg::Image src_;
@@ -114,11 +114,11 @@ private:
     int srcHeight_ = 0;
 
     // What the overlay currently shows; a change of any of them means re-render.
-    cursorimg::Image shown_;   // the scaled picture
+    cursorimg::Image shown_; // the scaled picture
     HCURSOR shownCursor_ = nullptr;
     int shownZoom_ = 0;
     UINT shownDpi_ = 0;
-    POINT hot_{};              // scaled hotspot of the shown image
+    POINT hot_{}; // scaled hotspot of the shown image
     bool visible_ = false;
 
     std::function<bool(HWND)> filter_;

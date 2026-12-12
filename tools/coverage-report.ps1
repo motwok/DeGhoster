@@ -21,7 +21,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Ci,
-    [string]$OutDir = 'coverage'
+    [string]$OutDir = 'coverage',
+    # Fail below 100 % (the CI's Coverage job).
+    [switch]$Gate
 )
 
 Set-StrictMode -Version Latest
@@ -109,6 +111,51 @@ function New-Report([string[]]$reports, [string]$dir, [string]$title) {
 $ciPct = New-Report @($ciNorm) (Join-Path $out 'report-ci') 'DeGhoster - CI tests'
 $allPct = New-Report (@($ciNorm) + $extras) (Join-Path $out 'report-combined') 'DeGhoster - CI + local + manual tests'
 
+# The gate: every report merged per file and line (x86 and x64 builds of a file
+# count as one file), a line is covered if any run covered it. Lines holding only
+# closing brackets are not code: the compiler attributes function epilogues and
+# cleanup to them, there is no behaviour to test. There are no other exceptions.
+$braces = '^\s*[})\]]+;?\s*(//.*)?$'
+$valid = @{}
+$covered = @{}
+foreach ($r in @($ciNorm) + $extras) {
+    [xml]$x = Get-Content $r -Raw
+    foreach ($cls in @($x.SelectNodes('//class'))) {
+        $file = $cls.GetAttribute('filename')
+        foreach ($line in @($cls.SelectNodes('lines/line'))) {
+            $key = "${file}:$($line.GetAttribute('number'))"
+            $valid[$key] = $true
+            if ([int]$line.GetAttribute('hits') -gt 0) { $covered[$key] = $true }
+        }
+    }
+}
+$text = @{}
+$missing = @()
+$codeLines = 0
+foreach ($key in $valid.Keys) {
+    $i = $key.LastIndexOf(':')
+    $file = $key.Substring(0, $i)
+    $n = [int]$key.Substring($i + 1)
+    if (-not $text.ContainsKey($file)) {
+        $path = Join-Path $repo $file
+        $text[$file] = if (Test-Path $path) { [IO.File]::ReadAllLines($path) } else { @() }
+    }
+    $src = if ($n -ge 1 -and $n -le $text[$file].Count) { $text[$file][$n - 1] } else { '' }
+    if ($src -match $braces) { continue }
+    $codeLines++
+    if (-not $covered.ContainsKey($key)) { $missing += [pscustomobject]@{ File = $file; Line = $n; Code = $src.Trim() } }
+}
+# A source file no run loaded at all would not show up as missing lines.
+$measured = @{}
+foreach ($key in $valid.Keys) { $measured[$key.Substring(0, $key.LastIndexOf(':'))] = $true }
+# (A file of comments only, like the resource DLL stub, has no code to measure.)
+$unmeasured = @(git -C $repo ls-files -- 'src/*.cpp' | Where-Object {
+        -not $measured.ContainsKey($_) -and
+        (([IO.File]::ReadAllText((Join-Path $repo $_)) -replace '//[^\n]*', '') -replace '\s', '').Length -gt 0
+    })
+$mergedPct = if ($codeLines) { [Math]::Floor(1000 * ($codeLines - $missing.Count) / $codeLines) / 10 } else { 0 }
+$gateOk = ($missing.Count -eq 0) -and ($unmeasured.Count -eq 0)
+
 $md = @(
     '### Coverage',
     '',
@@ -116,7 +163,16 @@ $md = @(
     '|---|---|',
     "| CI tests only (``report-ci``) | $ciPct |",
     "| CI + local + manual tests (``report-combined``) | $allPct |",
+    "| **Gate:** all runs merged per line, closing-bracket lines not counted | **$mergedPct%** ($($codeLines - $missing.Count) of $codeLines lines) |",
     ''
 ) + $(if ($notes) { @('Committed local results (tests/coverage-data):', '') + $notes } else { @('No committed local results in tests/coverage-data.') })
+if ($missing.Count) {
+    $md += @('', "Lines not covered ($($missing.Count)):", '')
+    $md += $missing | Sort-Object File, Line | ForEach-Object { "* ``$($_.File):$($_.Line)`` ``$($_.Code -replace '`', "'")``" }
+}
+if ($unmeasured.Count) {
+    $md += @('', 'Source files no run measured:', '') + ($unmeasured | ForEach-Object { "* ``$_``" })
+}
 $md | ForEach-Object { Write-Host $_ }
 if ($env:GITHUB_STEP_SUMMARY) { $md | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8 }
+if ($Gate -and -not $gateOk) { throw "Coverage gate: $mergedPct% - every line of src\ has to be covered." }

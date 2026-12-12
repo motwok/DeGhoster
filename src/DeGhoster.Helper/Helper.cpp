@@ -20,8 +20,8 @@
 #include <stdlib.h>
 #include <string>
 
-typedef HHOOK (__stdcall *InstallFn)(DWORD, HWND);
-typedef BOOL  (__stdcall *RemoveFn)(HHOOK);
+typedef HHOOK(__stdcall* InstallFn)(DWORD, HWND);
+typedef BOOL(__stdcall* RemoveFn)(HHOOK);
 
 // The helper is built for both bitnesses and always loads the matching hook DLL;
 // a hook DLL must match the bitness of the thread it is installed on.
@@ -35,33 +35,34 @@ static const wchar_t kHookDll[] = L"DeGhoster.Hook32.dll";
 // once that thread next pulls a message. Without this an idle target keeps the
 // hook DLL mapped, and its file locked, long after we are gone - which is enough
 // to make an installer treat the target as holding the file.
-static void NudgeTarget(DWORD tid) { PostThreadMessageW(tid, WM_NULL, 0, 0); }
+static void NudgeTarget(DWORD tid)
+{
+    PostThreadMessageW(tid, WM_NULL, 0, 0);
+}
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int)
 {
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    if (!argv || argc < 4) return 1;
-    DWORD tid     = (DWORD)wcstoul(argv[1], nullptr, 10);
-    HWND  host    = (HWND)(UINT_PTR)_wcstoui64(argv[2], nullptr, 10);
+    if (!argv || argc < 4)
+        return 1;
+    DWORD tid = (DWORD)wcstoul(argv[1], nullptr, 10);
+    HWND host = (HWND)(UINT_PTR)_wcstoui64(argv[2], nullptr, 10);
     DWORD hostPid = (DWORD)wcstoul(argv[3], nullptr, 10);
 
-    wchar_t path[MAX_PATH];
-    DWORD pn = GetModuleFileNameW(nullptr, path, MAX_PATH);
-    if (pn == 0 || pn >= MAX_PATH) return 2;   // path truncated: don't guess a wrong dir
-    std::wstring dllPath(path, pn);
-    size_t slash = dllPath.find_last_of(L'\\');
-    dllPath = (slash == std::wstring::npos) ? std::wstring() : dllPath.substr(0, slash + 1);
-    dllPath += kHookDll;
-    HMODULE dll = LoadLibraryW(dllPath.c_str());
-    if (!dll) return 2;
+    // Only from our own directory (its dependencies from System32), never from the search path.
+    HMODULE dll = LoadLibraryExW(kHookDll, nullptr, LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!dll)
+        return 2;
 
     InstallFn install = (InstallFn)GetProcAddress(dll, "DgInstallHook");
-    RemoveFn  remove  = (RemoveFn) GetProcAddress(dll, "DgRemoveHook");
-    if (!install || !remove) return 3;
+    RemoveFn remove = (RemoveFn)GetProcAddress(dll, "DgRemoveHook");
+    if (!install || !remove)
+        return 3;
 
     HHOOK hook = install(tid, host);
-    if (!hook) return 4;
+    if (!hook)
+        return 4;
 
     // Tell the host the hook is now live, so it only now posts DGH_CLOAK
     // (avoids a race where the command arrives before the hook is installed).
@@ -69,12 +70,14 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int)
     {
         std::wstring evName = std::wstring(L"Local\\DeGhoster.HelperReady.") + argv[3] + L"." + argv[1];
         HANDLE ready = OpenEventW(EVENT_MODIFY_STATE, FALSE, evName.c_str());
-        if (ready) { SetEvent(ready); CloseHandle(ready); }
+        if (ready) {
+            SetEvent(ready);
+            CloseHandle(ready);
+        }
     }
 
     HANDLE hostProc = OpenProcess(SYNCHRONIZE, FALSE, hostPid);
-    if (!hostProc)
-    {
+    if (!hostProc) {
         // Without a handle to the host we have no exit condition (the helper has no
         // window, so no WM_QUIT ever arrives). Falling back to GetMessageW would
         // orphan this process forever with the hook still installed. Bail out.
@@ -88,23 +91,28 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int)
     // helper outlives its target: closing the app leaves one orphaned helper (with
     // a dead hook) per hooked thread running until DeGhoster itself quits.
     HANDLE tgtThread = OpenThread(SYNCHRONIZE, FALSE, tid);
-    HANDLE waits[2] = { hostProc, tgtThread };
+    HANDLE waits[2] = {hostProc, tgtThread};
     const DWORD nWait = tgtThread ? 2 : 1;
 
-    for (;;)
-    {
+    for (;;) {
         DWORD w = MsgWaitForMultipleObjects(nWait, waits, FALSE, INFINITE, QS_ALLINPUT);
-        if (w >= WAIT_OBJECT_0 && w < WAIT_OBJECT_0 + nWait) break;   // host or target gone
+        if (w >= WAIT_OBJECT_0 && w < WAIT_OBJECT_0 + nWait)
+            break; // host or target gone
         MSG msg;
         bool quit = false;
-        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
-        {
-            if (msg.message == WM_QUIT) { quit = true; break; }
-            TranslateMessage(&msg); DispatchMessageW(&msg);
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) {
+                quit = true;
+                break;
+            }
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
         }
-        if (quit) break;
+        if (quit)
+            break;
     }
-    if (tgtThread) CloseHandle(tgtThread);
+    if (tgtThread)
+        CloseHandle(tgtThread);
     CloseHandle(hostProc);
 
     remove(hook);

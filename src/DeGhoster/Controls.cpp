@@ -18,7 +18,7 @@
 #include "Controls.h"
 #include "Gfx.h"
 
-#include <windowsx.h>   // GET_X_LPARAM
+#include <windowsx.h> // GET_X_LPARAM
 #include <algorithm>
 #include <string>
 
@@ -34,15 +34,21 @@ namespace {
 struct State {
     Theme theme;
     HFONT font = nullptr;
-    bool checked = false;              // toggle
-    int min = 0, max = 100, pos = 0;   // slider
+    bool checked = false;            // toggle
+    int min = 0, max = 100, pos = 0; // slider
     int step = 1, page = 10;
     bool dragging = false;
 };
 
-State* Get(HWND h) { return (State*)GetWindowLongPtrW(h, GWLP_USERDATA); }
+State* Get(HWND h)
+{
+    return (State*)GetWindowLongPtrW(h, GWLP_USERDATA);
+}
 
-int S(HWND h, int px) { return MulDiv(px, (int)GetDpiForWindow(h), 96); }
+int S(HWND h, int px)
+{
+    return MulDiv(px, (int)GetDpiForWindow(h), 96);
+}
 
 bool IsRtl(HWND h)
 {
@@ -72,13 +78,15 @@ struct Painter {
     }
     RECT operator()(const RECT& r) const
     {
-        if (!rtl) return r;
-        return RECT{ client.right - r.right, r.top, client.right - r.left, r.bottom };
+        if (!rtl)
+            return r;
+        return RECT{client.right - r.right, r.top, client.right - r.left, r.bottom};
     }
     // DT_LEFT / DT_RIGHT given for the LTR case.
     UINT align(UINT ltr) const
     {
-        if (!rtl) return ltr;
+        if (!rtl)
+            return ltr;
         return ((ltr & DT_RIGHT) ? DT_LEFT : DT_RIGHT) | DT_RTLREADING;
     }
 };
@@ -96,7 +104,7 @@ bool Common(HWND h, UINT msg, WPARAM wp, LPARAM lp, LRESULT& r)
     State* s = Get(h);
     switch (msg) {
     case WM_NCCREATE:
-        SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)new State());
+        SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR) new State());
         r = DefWindowProcW(h, msg, wp, lp);
         return true;
     case WM_NCDESTROY:
@@ -105,13 +113,16 @@ bool Common(HWND h, UINT msg, WPARAM wp, LPARAM lp, LRESULT& r)
         r = DefWindowProcW(h, msg, wp, lp);
         return true;
     case CTL_SETTHEME:
-        if (s && lp) s->theme = *(const Theme*)lp;
+        if (s && lp)
+            s->theme = *(const Theme*)lp;
         InvalidateRect(h, nullptr, TRUE);
         r = 0;
         return true;
     case WM_SETFONT:
-        if (s) s->font = (HFONT)wp;
-        if (LOWORD(lp)) InvalidateRect(h, nullptr, TRUE);
+        if (s)
+            s->font = (HFONT)wp;
+        if (LOWORD(lp))
+            InvalidateRect(h, nullptr, TRUE);
         r = 0;
         return true;
     case WM_GETFONT:
@@ -126,7 +137,7 @@ bool Common(HWND h, UINT msg, WPARAM wp, LPARAM lp, LRESULT& r)
         InvalidateRect(h, nullptr, TRUE);
         return true;
     case WM_ERASEBKGND:
-        r = 1;   // WM_PAINT covers every pixel
+        r = 1; // WM_PAINT covers every pixel
         return true;
     }
     return false;
@@ -143,16 +154,16 @@ void PaintToggle(HWND h, HDC dc)
 
     const bool enabled = IsWindowEnabled(h) != FALSE;
     const int pw = S(h, 40), ph = S(h, 20), inset = S(h, 3), gap = S(h, 4);
-    RECT pill{ rc.left + inset, (rc.top + rc.bottom - ph) / 2, rc.left + inset + pw, (rc.top + rc.bottom + ph) / 2 };
-    const int kd = ph - 2 * gap;   // knob diameter
+    RECT pill{rc.left + inset, (rc.top + rc.bottom - ph) / 2, rc.left + inset + pw, (rc.top + rc.bottom + ph) / 2};
+    const int kd = ph - 2 * gap; // knob diameter
     const int ky = pill.top + gap;
     if (s->checked) {
         gfx::FillPill(dc, p(pill), enabled ? s->theme.accentOn : s->theme.accentOff);
-        RECT k{ pill.right - gap - kd, ky, pill.right - gap, ky + kd };
+        RECT k{pill.right - gap - kd, ky, pill.right - gap, ky + kd};
         gfx::FillCircle(dc, p(k), 255, RGB(255, 255, 255));
     } else {
         gfx::StrokePill(dc, p(pill), s->theme.foreDim, std::max(1.0f, GetDpiForWindow(h) / 96.0f * 1.5f));
-        RECT k{ pill.left + gap, ky, pill.left + gap + kd, ky + kd };
+        RECT k{pill.left + gap, ky, pill.left + gap + kd, ky + kd};
         gfx::FillCircle(dc, p(k), 255, s->theme.foreDim);
     }
 
@@ -161,7 +172,7 @@ void PaintToggle(HWND h, HDC dc)
     HFONT of = (HFONT)SelectObject(dc, s->font);
     SetBkMode(dc, TRANSPARENT);
     SetTextColor(dc, enabled ? s->theme.fore : s->theme.foreDim);
-    RECT tr = p(RECT{ pill.right + S(h, 10), rc.top, rc.right - inset, rc.bottom });
+    RECT tr = p(RECT{pill.right + S(h, 10), rc.top, rc.right - inset, rc.bottom});
     DrawTextW(dc, text, -1, &tr, p.align(DT_LEFT) | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
     SelectObject(dc, of);
 
@@ -184,23 +195,28 @@ void Flip(HWND h)
 LRESULT CALLBACK ToggleProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     LRESULT r;
-    if (Common(h, msg, wp, lp, r)) return r;
+    if (Common(h, msg, wp, lp, r))
+        return r;
     State* s = Get(h);
-    if (!s) return DefWindowProcW(h, msg, wp, lp);
+    if (!s)
+        return DefWindowProcW(h, msg, wp, lp);
 
     switch (msg) {
     case WM_PAINT: {
-        PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps);
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(h, &ps);
         PaintToggle(h, dc);
         EndPaint(h, &ps);
         return 0;
     }
-    case BM_GETCHECK: return s->checked ? BST_CHECKED : BST_UNCHECKED;
+    case BM_GETCHECK:
+        return s->checked ? BST_CHECKED : BST_UNCHECKED;
     case BM_SETCHECK:
         s->checked = wp == BST_CHECKED;
         InvalidateRect(h, nullptr, TRUE);
         return 0;
-    case WM_GETDLGCODE: return DLGC_WANTCHARS;
+    case WM_GETDLGCODE:
+        return DLGC_WANTCHARS;
     case WM_LBUTTONDOWN:
         SetFocus(h);
         SetCapture(h);
@@ -208,16 +224,22 @@ LRESULT CALLBACK ToggleProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     case WM_LBUTTONUP:
         if (GetCapture() == h) {
             ReleaseCapture();
-            POINT pt{ GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
-            RECT rc; GetClientRect(h, &rc);
-            if (PtInRect(&rc, pt)) Flip(h);
+            POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+            RECT rc;
+            GetClientRect(h, &rc);
+            if (PtInRect(&rc, pt))
+                Flip(h);
         }
         return 0;
     case WM_KEYDOWN:
-        if (wp == VK_SPACE) { Flip(h); return 0; }
+        if (wp == VK_SPACE) {
+            Flip(h);
+            return 0;
+        }
         break;
     case WM_CHAR:
-        if (wp == L' ') return 0;   // handled on key-down; no beep
+        if (wp == L' ')
+            return 0; // handled on key-down; no beep
         break;
     }
     return DefWindowProcW(h, msg, wp, lp);
@@ -225,15 +247,20 @@ LRESULT CALLBACK ToggleProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 
 // ---- slider -----------------------------------------------------------------
 
-struct SliderGeometry { RECT track; RECT value; int thumb; };
+struct SliderGeometry {
+    RECT track;
+    RECT value;
+    int thumb;
+};
 
 SliderGeometry Geometry(HWND h, const State* s)
 {
-    RECT rc; GetClientRect(h, &rc);
+    RECT rc;
+    GetClientRect(h, &rc);
     const int labelW = S(h, 60), pad = S(h, 12);
     SliderGeometry g{};
-    g.value = RECT{ rc.right - labelW, rc.top, rc.right - S(h, 4), rc.bottom };
-    g.track = RECT{ rc.left + pad, rc.top, std::max(rc.left + pad + 1, rc.right - labelW - pad), rc.bottom };
+    g.value = RECT{rc.right - labelW, rc.top, rc.right - S(h, 4), rc.bottom};
+    g.track = RECT{rc.left + pad, rc.top, std::max(rc.left + pad + 1, rc.right - labelW - pad), rc.bottom};
     const int span = std::max(1, s->max - s->min);
     g.thumb = g.track.left + MulDiv(s->pos - s->min, g.track.right - g.track.left, span);
     return g;
@@ -248,9 +275,11 @@ void SetPosFromUser(HWND h, int v)
 {
     State* s = Get(h);
     // Snap to the step grid, measured from the minimum.
-    if (s->step > 1) v = s->min + (v - s->min + (v >= s->min ? s->step / 2 : -s->step / 2)) / s->step * s->step;
+    if (s->step > 1)
+        v = s->min + (v - s->min + (v >= s->min ? s->step / 2 : -s->step / 2)) / s->step * s->step;
     v = std::clamp(v, s->min, s->max);
-    if (v == s->pos) return;
+    if (v == s->pos)
+        return;
     s->pos = v;
     InvalidateRect(h, nullptr, TRUE);
     Notify(h);
@@ -275,12 +304,12 @@ void PaintSlider(HWND h, HDC dc)
     const bool enabled = IsWindowEnabled(h) != FALSE;
     SliderGeometry g = Geometry(h, s);
     const int cy = (rc.top + rc.bottom) / 2, th = S(h, 4);
-    RECT full{ g.track.left, cy - th / 2, g.track.right, cy - th / 2 + th };
+    RECT full{g.track.left, cy - th / 2, g.track.right, cy - th / 2 + th};
     gfx::FillPill(dc, p(full), s->theme.dark ? RGB(80, 80, 84) : RGB(200, 200, 204));
-    RECT done{ g.track.left, full.top, std::max(g.thumb, (int)g.track.left + th), full.bottom };
+    RECT done{g.track.left, full.top, std::max(g.thumb, (int)g.track.left + th), full.bottom};
     gfx::FillPill(dc, p(done), enabled ? s->theme.accentOn : s->theme.accentOff);
     const int d = S(h, 18);
-    RECT t{ g.thumb - d / 2, cy - d / 2, g.thumb - d / 2 + d, cy - d / 2 + d };
+    RECT t{g.thumb - d / 2, cy - d / 2, g.thumb - d / 2 + d, cy - d / 2 + d};
     gfx::FillCircle(dc, p(t), 255, enabled ? s->theme.accentOn : s->theme.accentOff);
     InflateRect(&t, -S(h, 5), -S(h, 5));
     gfx::FillCircle(dc, p(t), 255, RGB(255, 255, 255));
@@ -305,43 +334,66 @@ void PaintSlider(HWND h, HDC dc)
 LRESULT CALLBACK SliderProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     LRESULT r;
-    if (Common(h, msg, wp, lp, r)) return r;
+    if (Common(h, msg, wp, lp, r))
+        return r;
     State* s = Get(h);
-    if (!s) return DefWindowProcW(h, msg, wp, lp);
+    if (!s)
+        return DefWindowProcW(h, msg, wp, lp);
 
     switch (msg) {
     case WM_PAINT: {
-        PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps);
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(h, &ps);
         PaintSlider(h, dc);
         EndPaint(h, &ps);
         return 0;
     }
     case SLM_SETRANGE:
-        s->min = (int)wp; s->max = std::max((int)wp, (int)lp);
+        s->min = (int)wp;
+        s->max = std::max((int)wp, (int)lp);
         s->pos = std::clamp(s->pos, s->min, s->max);
         InvalidateRect(h, nullptr, TRUE);
         return 0;
     case SLM_SETSTEP:
-        s->step = std::max(1, (int)wp); s->page = std::max(1, (int)lp);
+        s->step = std::max(1, (int)wp);
+        s->page = std::max(1, (int)lp);
         return 0;
     case SLM_SETPOS:
         s->pos = std::clamp((int)wp, s->min, s->max);
         InvalidateRect(h, nullptr, TRUE);
         return 0;
-    case SLM_GETPOS: return s->pos;
-    case WM_GETDLGCODE: return DLGC_WANTARROWS;
+    case SLM_GETPOS:
+        return s->pos;
+    case WM_GETDLGCODE:
+        return DLGC_WANTARROWS;
     case WM_KEYDOWN: {
         // Left/right follow the visual direction, which is mirrored under RTL.
         const int dir = IsRtl(h) ? -1 : 1;
         switch (wp) {
-        case VK_LEFT:  SetPosFromUser(h, s->pos - dir * s->step); return 0;
-        case VK_RIGHT: SetPosFromUser(h, s->pos + dir * s->step); return 0;
-        case VK_DOWN:  SetPosFromUser(h, s->pos - s->step); return 0;
-        case VK_UP:    SetPosFromUser(h, s->pos + s->step); return 0;
-        case VK_NEXT:  SetPosFromUser(h, s->pos - s->page); return 0;
-        case VK_PRIOR: SetPosFromUser(h, s->pos + s->page); return 0;
-        case VK_HOME:  SetPosFromUser(h, s->min); return 0;
-        case VK_END:   SetPosFromUser(h, s->max); return 0;
+        case VK_LEFT:
+            SetPosFromUser(h, s->pos - dir * s->step);
+            return 0;
+        case VK_RIGHT:
+            SetPosFromUser(h, s->pos + dir * s->step);
+            return 0;
+        case VK_DOWN:
+            SetPosFromUser(h, s->pos - s->step);
+            return 0;
+        case VK_UP:
+            SetPosFromUser(h, s->pos + s->step);
+            return 0;
+        case VK_NEXT:
+            SetPosFromUser(h, s->pos - s->page);
+            return 0;
+        case VK_PRIOR:
+            SetPosFromUser(h, s->pos + s->page);
+            return 0;
+        case VK_HOME:
+            SetPosFromUser(h, s->min);
+            return 0;
+        case VK_END:
+            SetPosFromUser(h, s->max);
+            return 0;
         }
         break;
     }
@@ -352,13 +404,15 @@ LRESULT CALLBACK SliderProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         SetPosFromUser(h, PosFromX(h, GET_X_LPARAM(lp)));
         return 0;
     case WM_MOUSEMOVE:
-        if (s->dragging) SetPosFromUser(h, PosFromX(h, GET_X_LPARAM(lp)));
+        if (s->dragging)
+            SetPosFromUser(h, PosFromX(h, GET_X_LPARAM(lp)));
         return 0;
     case WM_LBUTTONUP:
     case WM_CAPTURECHANGED:
         if (s->dragging) {
             s->dragging = false;
-            if (GetCapture() == h) ReleaseCapture();
+            if (GetCapture() == h)
+                ReleaseCapture();
         }
         return 0;
     case WM_MOUSEWHEEL:
@@ -373,8 +427,9 @@ LRESULT CALLBACK SliderProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 void RegisterControls(HINSTANCE inst)
 {
     static bool done = false;
-    if (done) return;
-    WNDCLASSEXW wc{ sizeof(wc) };
+    if (done)
+        return;
+    WNDCLASSEXW wc{sizeof(wc)};
     wc.hInstance = inst;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.lpfnWndProc = ToggleProc;
