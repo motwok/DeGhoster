@@ -3,6 +3,7 @@ name: Build
 on:
   pull_request:
     branches: [ master ]
+  workflow_dispatch:
   push:
     branches: [ master ]
   release:
@@ -12,6 +13,16 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Source checks (license header, ASCII-only code, string catalogs)
+        shell: pwsh
+        run: ./tools/check-sources.ps1
+
   build:
     name: Build & package (Windows x64/x86)
     runs-on: windows-latest
@@ -23,40 +34,21 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up .NET (for the integration tests)
-        uses: actions/setup-dotnet@v6
+      - uses: ./.github/actions/setup
         with:
-          dotnet-version: '8.0.x'
-
-      - name: Install WiX toolset + extensions
-        shell: pwsh
-        run: |
-          dotnet tool install --global wix
-          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
-          wix eula accept wix7
-          wix extension add -g WixToolset.UI.wixext
-          wix extension add -g WixToolset.Util.wixext
-
-      - name: Build x86 (Hook32 + Helper32)
-        shell: pwsh
-        run: |
-          cmake -S . -B build/cmake/x86 -A Win32
-          cmake --build build/cmake/x86 --config Release
-
-      - name: Build x64 (Host + MUI + Hook64 + Helper64)
-        shell: pwsh
-        run: |
-          cmake -S . -B build/cmake/x64 -A x64
-          cmake --build build/cmake/x64 --config Release
+          wix: 'true'
 
       - name: Package ZIP + MSI
         shell: pwsh
-        run: ./build.ps1 -PackageOnly
+        run: ./tools/build.ps1 -PackageOnly
 
       - name: Integration tests (neutralization, x64 + x86)
         shell: pwsh
-        run: dotnet test tests/DeGhoster.Tests/DeGhoster.Tests.csproj -c Release --nologo --filter "Category!=InteractiveInput"
+        run: dotnet test tests/integration/DeGhoster.Tests.csproj -c Release --nologo --filter "Category!=InteractiveInput"
+
+      - name: MSI smoke test (install, start, quit, uninstall)
+        shell: pwsh
+        run: ./tools/smoke-msi.ps1
 
       - name: Read version
         id: ver
@@ -84,3 +76,87 @@ jobs:
         run: |
           $assets = Get-ChildItem dist/*.zip, dist/*.msi | ForEach-Object FullName
           gh release upload "$env:RELEASE_TAG" $assets --clobber
+
+  coverage:
+    name: Coverage (OpenCppCoverage)
+    if: github.event_name != 'release'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout (full history for GitVersion)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+        with:
+          config: Debug
+          coverage: 'true'
+
+      # Two runs merged into one report: OpenCppCoverage drives one command each,
+      # and measuring only the integration tests left everything the native unit
+      # tests cover out of the numbers.
+      - name: Run native unit tests under OpenCppCoverage
+        shell: pwsh
+        run: |
+          OpenCppCoverage.exe `
+            --sources "$env:GITHUB_WORKSPACE\src" `
+            --modules build `
+            --cover_children --quiet `
+            --export_type binary:coverage\unit.cov `
+            -- build\UnitTests.exe
+
+      - name: Run integration tests under OpenCppCoverage
+        shell: pwsh
+        run: |
+          OpenCppCoverage.exe `
+            --sources "$env:GITHUB_WORKSPACE\src" `
+            --modules build `
+            --cover_children --quiet `
+            --export_type binary:coverage\integration.cov `
+            -- dotnet test tests\integration\DeGhoster.Tests.csproj -c Release --nologo --filter "Category!=InteractiveInput" --disable-build-servers
+
+      - name: Merge coverage
+        shell: pwsh
+        run: |
+          OpenCppCoverage.exe `
+            --input_coverage coverage\unit.cov `
+            --input_coverage coverage\integration.cov `
+            --export_type cobertura:coverage\coverage.cobertura.xml `
+            --export_type html:coverage\html
+
+      # Two reports: this run's tests only, and combined with the committed results
+      # of the tests the runner cannot do (visible mouse cursor, manual steps; see
+      # tests/coverage-data and docs/Build.md). Both totals go to the job summary.
+      - name: Coverage reports (CI only / combined with local + manual tests)
+        shell: pwsh
+        run: |
+          dotnet tool restore
+          ./tools/coverage-report.ps1 -Ci coverage/coverage.cobertura.xml -OutDir coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/**
+          if-no-files-found: warn
+
+  # A PR that changes code under src/ can only merge once the guided manual run
+  # (tools/coverage-manual.ps1) has been done on exactly that code and its result
+  # committed: the job compares the committed fingerprint of the run with src/.
+  # Changes to comments and formatting only do not count. Branch protection
+  # requires this job and an up-to-date branch, so the code checked here - the
+  # merge of the PR into master - is the code that lands.
+  manual-test:
+    name: Manual test is current
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with the base commit)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compare the manual run with the code
+        shell: pwsh
+        run: ./tools/check-manual-coverage.ps1 -Base "${{ github.event.pull_request.base.sha }}"

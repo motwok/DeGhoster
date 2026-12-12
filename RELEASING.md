@@ -1,14 +1,14 @@
 # Releasing DeGhoster
 
 DeGhoster has **no** dedicated `release.yml`. Releases come out of the interplay of
-three workflows under `.github/workflows/`. Versioning is driven end-to-end by
+the workflows under `.github/workflows/`. Versioning is driven end-to-end by
 GitVersion (`build/version.json`, `fullSemVer`).
 
 ## Workflows at a glance
 
 | Workflow | File | Trigger | What it does |
 |---|---|---|---|
-| **Build** | `build.yml` | PR to `master`, push to `master`, **and** `release: published` | Builds x64 + x86, packages ZIP + MSI (`build.ps1 -PackageOnly`), runs the integration tests, uploads artifacts. On a *published* release it also attaches the ZIP + MSI to that release. |
+| **Build** | `build.yml` | PR to `master`, push to `master`, **and** `release: published` | Builds x64 + x86, packages ZIP + MSI (`tools/build.ps1 -PackageOnly`), runs the integration tests and the MSI smoke test, uploads artifacts; also runs the source checks, coverage and, on PRs, the manual-test check. On a *published* release it also attaches the ZIP + MSI to that release. |
 | **Release Drafter** | `release-drafter.yml` | push to `master`, PR events | Keeps a **draft** release up to date: generated notes (categorized by PR labels via `.github/release-drafter.yml`) and the next version. Never publishes on its own. |
 | **Pre-Release** | `prerelease.yml` | manual `workflow_dispatch` (any branch), optional `version` input | Builds x64 + x86, packages ZIP + MSI, runs the integration tests (non-blocking), then creates/updates a GitHub **pre-release** `vX.Y.Z-…` targeting the current commit. |
 

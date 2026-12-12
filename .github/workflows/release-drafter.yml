@@ -1,6 +1,7 @@
 name: Release Drafter
 
 on:
+  workflow_dispatch:
   push:
     branches: [ master ]
   pull_request:
@@ -28,7 +29,7 @@ jobs:
 
   # Rebuild the draft release notes from the pull requests merged so far.
   update_release_draft:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     permissions:
       contents: write
       pull-requests: read

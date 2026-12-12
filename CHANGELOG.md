@@ -8,8 +8,7 @@ Release notes are compiled **automatically** from merged pull requests by
 *draft* release, with entries grouped into **Features**, **Bug Fixes**,
 **Documentation** and **Maintenance** (by PR label). When the draft is published it
 creates the version tag `vX.Y.Z`, which [GitVersion](GitVersion.yml) then uses to
-stamp the binaries and name the artifacts — see [Build.md](docs/Build.md) and
-[ADR-0009](docs/adr/0009-automated-release-notes.md).
+stamp the binaries and name the artifacts — see [Build.md](docs/Build.md).
 
 Versioning follows [Semantic Versioning](https://semver.org). The next version is
 derived from PR labels: `breaking`/`major` → **major**, `feature`/`enhancement` →

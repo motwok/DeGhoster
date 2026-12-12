@@ -22,7 +22,7 @@ add_executable(DeGhosterApp WIN32
 set_target_properties(DeGhosterApp PROPERTIES OUTPUT_NAME "DeGhoster")
 target_compile_definitions(DeGhosterApp PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_compile_features(DeGhosterApp PRIVATE cxx_std_17)
-# Source is UTF-8 (em-dash, ©): make MSVC read it as such.
+# Source is UTF-8 (em dash, copyright sign): make MSVC read it as such.
 target_compile_options(DeGhosterApp PRIVATE "/utf-8")
 # Share the host<->hook message constants.
 target_include_directories(DeGhosterApp PRIVATE "${CMAKE_SOURCE_DIR}/src/DeGhoster.Hook")

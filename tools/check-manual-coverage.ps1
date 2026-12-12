@@ -5,13 +5,14 @@
   Fails when the committed manual coverage run is older than the code.
 
 .DESCRIPTION
-  tests\coverage-manual.ps1 records, next to its results, the git blob id of every
+  tools\coverage-manual.ps1 records, next to its results, the git blob id of every
   file under src\ as it was during the run (tests\coverage-data\manual.fingerprint.json).
   This compares that record with src\ at -Rev: any file changed, added or removed
-  since the run means the manual test has to be done again.
+  since the run means the manual test has to be done again. A file whose code is
+  the same and only comments or formatting differ does not count (CodeTokens.psm1).
 
   With -Base, a change that does not touch src\ at all passes: there is no new
-  code for a manual run to cover. The "Manual test" workflow passes the PR's base
+  code for a manual run to cover. The "Manual test is current" job passes the PR's base
   commit, and branch protection makes the branch merge master first, so the code
   checked here is the code that lands.
 
@@ -71,18 +72,32 @@ $json = if ($Fingerprint) {
 }
 if (-not $json) {
     Write-Result 'missing' @("No manual coverage run is recorded (``$fpPath``).",
-        '', 'Run `tests\coverage-manual.ps1` and commit `tests\coverage-data`.')
+        '', 'Run `tools\coverage-manual.ps1` and commit `tests\coverage-data`.')
     exit 1
 }
 $run = @{}
 foreach ($p in (ConvertFrom-Json $json).PSObject.Properties) { $run[$p.Name] = $p.Value }
 
 $changed = @($tree.Keys | Where-Object { $run.ContainsKey($_) -and $run[$_] -ne $tree[$_] } | Sort-Object)
+
+# Comments and formatting only: the code the run measured is unchanged.
+Import-Module (Join-Path $PSScriptRoot 'CodeTokens.psm1') -Force
+$cosmetic = @($changed | Where-Object {
+    $old = Get-GitBlobText $repo $run[$_]
+    $new = Get-GitBlobText $repo $tree[$_]
+    $null -ne $old -and $null -ne $new -and (Test-CodeEquivalent $old $new $_)
+})
+$changed = @($changed | Where-Object { $cosmetic -notcontains $_ })
 $added   = @($tree.Keys | Where-Object { -not $run.ContainsKey($_) } | Sort-Object)
 $removed = @($run.Keys | Where-Object { $_ -like 'src/*' -and -not $tree.ContainsKey($_) } | Sort-Object)
 
 if (-not ($changed.Count + $added.Count + $removed.Count)) {
-    Write-Result 'current' @("The committed manual run matches all $($tree.Count) files under ``src/``.")
+    $lines = @("The committed manual run matches all $($tree.Count) files under ``src/``.")
+    if ($cosmetic.Count) {
+        $lines += '', 'Changed in comments or formatting only:', ''
+        $lines += $cosmetic | ForEach-Object { "* ``$_``" }
+    }
+    Write-Result 'current' $lines
     exit 0
 }
 
@@ -90,6 +105,6 @@ $lines = @('The committed manual run is older than the code. Changed since the r
 $lines += $changed | ForEach-Object { "* ``$_`` (changed)" }
 $lines += $added   | ForEach-Object { "* ``$_`` (new)" }
 $lines += $removed | ForEach-Object { "* ``$_`` (removed)" }
-$lines += '', 'Run `tests\coverage-manual.ps1` on this code and commit `tests\coverage-data`.'
+$lines += '', 'Run `tools\coverage-manual.ps1` on this code and commit `tests\coverage-data`.'
 Write-Result 'outdated' $lines
 exit 1

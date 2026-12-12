@@ -16,7 +16,7 @@
 
   -Fingerprint writes the git blob id of every file under src\ (not only those in
   the report), so a merge can leave out the results for a file that has changed
-  since, and tests\check-manual-coverage.ps1 can tell whether any code changed
+  since, and tools\check-manual-coverage.ps1 can tell whether any code changed
   after the run.
 #>
 [CmdletBinding()]

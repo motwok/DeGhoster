@@ -1,8 +1,6 @@
 # DeGhoster — Build & Packaging
 
-How to build DeGhoster and produce the ZIP and MSI artifacts. See also
-[Architecture.md](Architecture.md), [Specification.md](Specification.md) and the
-[ADRs](adr/README.md) (esp. [0008](adr/0008-versioning-and-packaging.md)).
+How to build DeGhoster and produce the ZIP and MSI artifacts.
 
 ## Prerequisites
 
@@ -31,7 +29,8 @@ CMakeLists.txt            CMake root
 CMakePresets.json         presets/workflows x86 + x64
 GitVersion.yml            versioning config
 .config/                  dotnet-tools.json (pinned GitVersion)
-build.ps1                 full build + packaging → dist\
+tools/build.ps1           full build + packaging → dist\
+tools/                    coverage, source checks, MSI smoke test
 cmake/Languages.cmake     language list (culture=LANGID=rc) — single source of truth
 cmake/Version.cmake       GitVersion → src/Version.h + build/version.json
 src/Version.h.in          template for the version resource (generates Version.h)
@@ -41,14 +40,17 @@ src/DeGhoster.Hook/       hook DLL (x64 + x86)
 src/DeGhoster.Helper/     injector helper (x64 + x86)
 src/DeGhoster.Lang/       per-language resource sources (muirct inputs)
 packaging/                WiX MSI source + ZIP/MSI scripts
+tests/unit/               native unit tests
+tests/integration/        xUnit integration tests
+tests/simulators/         GhostSim, CursorSim, FailingHelper
+tests/coverage-data/      committed coverage of the local and manual runs
 build/                    all build artifacts (gitignored)
 dist/                     finished ZIP/MSI artifacts (gitignored)
 ```
 
 ## Versioning
 
-The version is derived from git via **GitVersion**
-([ADR-0008](adr/0008-versioning-and-packaging.md)). `cmake/Version.cmake` runs at
+The version is derived from git via **GitVersion**. `cmake/Version.cmake` runs at
 every configure, generates `src/Version.h` from `src/Version.h.in`, and stamps a
 `VERSIONINFO` resource (via `src/version.rc`) into **all four** binaries. It also
 writes `build/version.json`, the single source of truth for artifact names and the
@@ -65,13 +67,13 @@ MSI `ProductVersion`.
 ### One command (recommended)
 
 ```powershell
-.\build.ps1                 # version-stamp, build x86 + x64, then ZIP + MSI → dist\
-.\build.ps1 -NoMsi          # skip the MSI (e.g. WiX not installed)
-.\build.ps1 -NoZip          # skip the ZIP
-.\build.ps1 -PackageOnly    # re-package from an existing build\ (no recompile)
+.\tools\build.ps1               # version-stamp, build x86 + x64, then ZIP + MSI → dist\
+.\tools\build.ps1 -NoMsi        # skip the MSI (e.g. WiX not installed)
+.\tools\build.ps1 -NoZip        # skip the ZIP
+.\tools\build.ps1 -PackageOnly  # re-package from an existing build\ (no recompile)
 ```
 
-`build.ps1` finds CMake (PATH or a VS install) and restores the GitVersion tool.
+`tools\build.ps1` finds CMake (PATH or a VS install) and restores the GitVersion tool.
 
 ### CMake directly
 
@@ -112,7 +114,7 @@ sync, and are named after the version (e.g. `DeGhoster-1.0.0-win-x64.{zip,msi}`)
   - **Per-user / per-machine** via `WixUI_Advanced`'s `InstallScopeDlg` (default:
     per-user, `%LocalAppData%\Apps\DeGhoster`, no admin; "Global" → `Program Files`).
   - **Start-menu shortcut** and a **"Launch DeGhoster"** finish-page checkbox.
-  - **Autostart always per-user** ([ADR-0007](adr/0007-per-user-autostart.md)):
+  - **Autostart always per-user**:
     a direct HKCU `Run` value for per-user installs; **Active Setup** (running
     `DeGhoster.exe --register-autostart` per user at logon) for per-machine installs.
     The Run value launches the app with `--taskbar`, so sign-in starts it hidden in
@@ -138,12 +140,11 @@ Select specific languages silently with `ADDLOCAL`, e.g.
 
 ## Tests
 
-Integration tests live in `tests/` and prove the actual neutralization end to end
-([ADR-0010](adr/0010-integration-tests.md)):
+Integration tests live in `tests/` and prove the actual neutralization end to end:
 
-- **`tests/GhostSim`** (C++, built for x64 **and** x86 as `build\GhostSim64.exe` /
+- **`tests/simulators/GhostSim`** (C++, built for x64 **and** x86 as `build\GhostSim64.exe` /
   `GhostSim32.exe`) creates a real ghost window matching every `IsBlocker` criterion.
-- **`tests/CursorSim`** (C++, `build\CursorSim64.exe` / `CursorSim32.exe`) simulates an
+- **`tests/simulators/CursorSim`** (C++, `build\CursorSim64.exe` / `CursorSim32.exe`) simulates an
   AnyDesk session window: class `ad_win#1`, custom cursors created with
   `CreateIconIndirect` (colour with alpha, colour without alpha, monochrome with
   inverting pixels, a rapid switch between two, or an animation of 20 frames with a
@@ -152,12 +153,12 @@ Integration tests live in `tests/` and prove the actual neutralization end to en
   control instead: a top-level window holding the child chain `UIMainClass` >
   `UIContainerClass` > `IHWindowClass` (plus `OPContainerClass`), or any other chain
   for the negative cases, with the custom cursors on the innermost window.
-- **`tests/FailingHelper`** (C++, `build\FailingHelper64.exe` / `FailingHelper32.exe`)
+- **`tests/simulators/FailingHelper`** (C++, `build\FailingHelper64.exe` / `FailingHelper32.exe`)
   stands in for an injector helper whose hook is refused (an elevated target): it
   logs every launch next to itself and exits like the real helper does. A test copies
   it over `DeGhoster.Helper64.exe` to prove a target that cannot be hooked is retried
   on the cooldown, not on every tick.
-- **`tests/DeGhoster.Tests`** (xUnit, .NET) launches GhostSim + DeGhoster and asserts
+- **`tests/integration`** (xUnit, .NET) launches GhostSim + DeGhoster and asserts
   the window becomes `DWMWA_CLOAKED`. The `[Theory]` runs both bitnesses, so it covers
   the x64 (Helper64 → Hook64) and x86 (Helper32 → Hook32) injection paths.
   `CursorOverlayTests` drive DeGhoster against CursorSim and move the real mouse
@@ -166,15 +167,15 @@ Integration tests live in `tests/` and prove the actual neutralization end to en
   same for a simulated RDP host (wrong class chains, AnyDesk and RDP switched
   independently, an animated cursor followed frame by frame). On a
   desktop without a visible cursor (no mouse attached) those tests are skipped.
-- **`tests/UnitTests`** (native) test the host modules in-process, including the
+- **`tests/unit`** (native) test the host modules in-process, including the
   cursor image pipeline, the slider control, the settings window and the engine's
   tracking of AnyDesk and RDP windows and hidden ghosts.
 
 Build first, then run the tests:
 
 ```powershell
-.\build.ps1 -NoZip -NoMsi     # or the two cmake workflow presets
-dotnet test tests\DeGhoster.Tests\DeGhoster.Tests.csproj -c Release
+.\tools\build.ps1 -NoZip -NoMsi     # or the two cmake workflow presets
+dotnet test tests\integration\DeGhoster.Tests.csproj -c Release
 ```
 
 They need an **interactive desktop with DWM** (they inject across processes and read
@@ -192,7 +193,7 @@ block in the root `CMakeLists.txt`); they are not shipped.
 
 ```powershell
 choco install opencppcoverage   # one-time
-.\tests\coverage.ps1            # builds Debug (x86+x64) + runs tests under coverage
+.\tools\coverage.ps1            # builds Debug (x86+x64) + runs tests under coverage
 ```
 
 The script makes three measured runs - `build\UnitTests.exe`, the integration
@@ -212,22 +213,23 @@ the AnyDesk cursor overlay tests; the runner has no mouse), and the guided run o
 `coverage-manual.ps1` needs a human. Their coverage is recorded **locally** and
 committed, so the CI can count it too:
 
-- `tests\coverage.ps1` writes the interactive tests' result to
+- `tools\coverage.ps1` writes the interactive tests' result to
   `tests\coverage-data\local.cobertura.xml`, `coverage-manual.ps1` the manual
-  run's to `manual.cobertura.xml`. `tests\coverage-normalize.ps1` makes them
+  run's to `manual.cobertura.xml`. `tools\coverage-normalize.ps1` makes them
   mergeable (repo-relative paths, covered lines only) and stores a
   `*.fingerprint.json` next to each: the git blob id of every file under `src\` at
   the time of the run.
-- `tests\coverage-report.ps1` builds **two reports** with ReportGenerator (a
+- `tools\coverage-report.ps1` builds **two reports** with ReportGenerator (a
   `dotnet tool`, see `.config/dotnet-tools.json`): `report-ci` (the CI's own
   tests) and `report-combined` (CI + local + manual). Committed results for a file
-  that has **changed since** they were recorded are left out, since their line
-  numbers no longer fit; the script lists those files.
-- The [Coverage](../.github/workflows/coverage.yml) workflow runs it after its own
+  whose code has **changed since** they were recorded are left out, since their line
+  numbers no longer fit; the script lists those files. A file that only changed in
+  comments or formatting keeps its results, moved to the new line numbers.
+- The *Coverage* job of the [Build](../.github/workflows/build.yml) workflow runs it after its own
   measurement, puts both totals in the **job summary**, and uploads both reports
   as the `coverage` artifact. Locally, `coverage.ps1` does the same in `coverage\`.
 
-After changing code that the interactive tests exercise, run `tests\coverage.ps1`
+After changing code that the interactive tests exercise, run `tools\coverage.ps1`
 again and commit the updated files under `tests\coverage-data`. A pull request that
 changes anything under `src\` also needs a new manual run (see
 [below](#guided-manual-coverage--required-for-code-changes)). Keep the mouse still while
@@ -250,7 +252,7 @@ are worth.
 
 ### Guided (manual) coverage — required for code changes
 
-`tests\coverage-manual.ps1` runs DeGhoster under OpenCppCoverage and walks **you**
+`tools\coverage-manual.ps1` runs DeGhoster under OpenCppCoverage and walks **you**
 through manual actions on screen (open the tray menu, toggle a per-window eye,
 change display scaling, end DeGhoster via Task Manager for the helper teardown).
 Most of that is now covered automatically; the guided run is still the way to
@@ -258,47 +260,55 @@ reach the owner-draw hover and press states. It **merges** its result with the
 automated `coverage\auto.cov` into `coverage\merged-html`:
 
 ```powershell
-.\tests\coverage.ps1          # automated run (writes coverage\auto.cov)
-.\tests\coverage-manual.ps1   # then follow the on-screen steps
+.\tools\coverage.ps1          # automated run (writes coverage\auto.cov)
+.\tools\coverage-manual.ps1   # then follow the on-screen steps
 ```
 
 This run needs a real interactive desktop and a human, so it is **not** part of CI.
 Like the integration tests, it uses a throwaway settings root
 (`HKCU\Software\DeGhoster_Manual_<id>`, removed afterwards), so switching windows on
 and off during the run never changes your own DeGhoster settings.
-The CI does check that it was done, though: a pull request that changes anything
-under `src\` can only merge once the committed manual run matches that code. The
-[Manual test](../.github/workflows/manual-test.yml) workflow runs
-`tests\check-manual-coverage.ps1`, which compares `manual.fingerprint.json` with every
-file under `src\` of the PR merged into `master`; a changed, new or removed file fails
-it and is listed in the job summary. A PR that leaves `src\` alone passes.
+The CI does check that it was done, though: a pull request that changes code under
+`src\` can only merge once the committed manual run matches that code. The
+*Manual test is current* job of the [Build](../.github/workflows/build.yml) workflow
+runs `tools\check-manual-coverage.ps1`, which compares `manual.fingerprint.json` with
+every file under `src\` of the PR merged into `master`; a changed, new or removed file
+fails it and is listed in the job summary. A PR that leaves `src\` alone passes, and so
+does a change to comments or formatting only: the check compares the code's tokens
+(`tools\CodeTokens.psm1`), and the coverage reports map the committed line numbers of
+such a file onto its new lines instead of leaving it out.
 
 Because the branch must also be up to date with `master` before it merges, the order
 for a PR with code changes is:
 
 1. Merge `master` into the branch (only needed if `master` has moved).
 2. Quit any running DeGhoster, including an installed copy in the tray, then run
-   `.\tests\coverage-manual.ps1` on that state. The script refuses to start while
+   `.\tools\coverage-manual.ps1` on that state. The script refuses to start while
    DeGhoster runs: the measured copy would hand off to the running one and exit at
    once, recording nothing but startup code.
 3. Commit `tests\coverage-data` and push.
 
 If `master` gets new code before the merge, the branch has to merge it and the manual
 run has to be repeated. Check locally before pushing with
-`.\tests\check-manual-coverage.ps1 -Base origin/master`.
+`.\tools\check-manual-coverage.ps1 -Base origin/master`.
 
 ## Continuous integration
 
-[`.github/workflows/build.yml`](../.github/workflows/build.yml) builds and packages on
-`windows-latest`:
+[`.github/workflows/build.yml`](../.github/workflows/build.yml) holds every check; its
+Windows jobs share the set-up and build steps of
+[`.github/actions/setup`](../.github/actions/setup/action.yml):
+
+- **Checks** (`ubuntu-latest`) → `tools\check-sources.ps1` (license header, no raw
+  non-ASCII characters in code, string catalogs with the same ids).
 
 - **Pull requests to `master`** and **pushes to `master`** → full x86 + x64 build, the
   ZIP + MSI, **and the integration tests**, with the ZIP/MSI uploaded as workflow
   **artifacts**. Make the *Build & package* job a **required status check** in the
   branch protection of `master` so a PR can't merge without a green build, passing tests
-  and working deployments.
-- **Pull requests to `master`** → the [Manual test](../.github/workflows/manual-test.yml)
-  workflow's *Manual test is current* job checks that the committed guided manual run
+  and working deployments. After the tests it installs the MSI per user, starts and
+  quits DeGhoster and uninstalls it again (`tools\smoke-msi.ps1`).
+- **Pull requests to `master`** → the *Manual test is current* job checks that the
+  committed guided manual run
   matches the code (see [Guided (manual) coverage](#guided-manual-coverage--required-for-code-changes)).
   It is a required status check too, and the branch protection also requires the branch
   to be **up to date with `master`**, so the tested code is the code that lands.
@@ -308,11 +318,10 @@ run has to be repeated. Check locally before pushing with
 The workflow lets CMake pick the runner's default Visual Studio generator (so it isn't
 pinned to a specific VS version) and installs the WiX CLI + UI/Util extensions for the
 MSI. Release notes for that release are drafted separately by
-[Release Drafter](../.github/workflows/release-drafter.yml)
-([ADR-0009](adr/0009-automated-release-notes.md)).
+[Release Drafter](../.github/workflows/release-drafter.yml).
 
-A separate [Coverage](../.github/workflows/coverage.yml) workflow builds Debug and
-publishes two coverage reports as an artifact on pushes and PRs — the CI's own
+The *Coverage* job builds Debug and publishes two coverage reports as an artifact on
+pushes and PRs — the CI's own
 tests, and combined with the committed local and manual results (see
 [Code coverage](#code-coverage)); both totals appear in the job summary
 (informational, non-blocking).
