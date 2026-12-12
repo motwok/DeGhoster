@@ -17,7 +17,7 @@
 
 #pragma once
 #include <windows.h>
-#include <oleacc.h>   // MSAAMENUINFO
+#include <oleacc.h> // MSAAMENUINFO
 #include <uxtheme.h>
 #include <functional>
 #include <memory>
@@ -43,9 +43,9 @@ public:
     void addCommand(UINT id, const wchar_t* text, bool isDefault = false);
     // literal: the text is shown as is ('&' is no mnemonic), for window titles.
     // altText: a second label setToggle() may switch to; the width covers both.
-    void addToggle(UINT id, const std::wstring& text, bool checked,
-                   bool literal = false, const std::wstring& altText = {});
-    void addNote(const wchar_t* text);   // greyed, not selectable
+    void addToggle(UINT id, const std::wstring& text, bool checked, bool literal = false,
+                   const std::wstring& altText = {});
+    void addNote(const wchar_t* text); // greyed, not selectable
     void addSeparator();
 
     // Updates a toggle while the menu is open (from the toggle callback).
@@ -63,7 +63,7 @@ public:
 private:
     enum class Kind { Command, Toggle, Note, Separator };
     struct Item {
-        MSAAMENUINFO msaa;   // must stay first: screen readers read the name from it
+        MSAAMENUINFO msaa; // must stay first: screen readers read the name from it
         UINT id = 0;
         Kind kind = Kind::Command;
         bool literal = false;
@@ -72,14 +72,14 @@ private:
         std::wstring text, alt;
     };
 
-    void add(Kind, UINT id, const std::wstring& text, bool checked, bool literal,
-             bool isDefault, const std::wstring& alt);
+    void add(Kind, UINT id, const std::wstring& text, bool checked, bool literal, bool isDefault,
+             const std::wstring& alt);
     void openTheme(HWND owner, bool dark);
     void measure(MEASUREITEMSTRUCT*);
     void draw(const DRAWITEMSTRUCT*);
     void drawFlat(const DRAWITEMSTRUCT*, const Item&);
     LRESULT menuChar(wchar_t ch);
-    bool filter(const MSG&);   // true: the message was a toggle and is consumed
+    bool filter(const MSG&); // true: the message was a toggle and is consumed
     int hotItem() const;
     void adoptMenuWindow(HWND);
     void paintFrame(HDC dc);
@@ -91,11 +91,11 @@ private:
     std::vector<std::unique_ptr<Item>> items_;
     HMENU menu_ = nullptr;
     HWND menuWnd_ = nullptr;
-    HTHEME theme_ = nullptr;   // null: visual styles are off, draw in system colours
+    HTHEME theme_ = nullptr; // null: visual styles are off, draw in system colours
     UINT dpi_ = 96;
-    bool rtl_ = false;         // the owner is mirrored: text in right-to-left reading order
+    bool rtl_ = false; // the owner is mirrored: text in right-to-left reading order
     HFONT font_ = nullptr, bold_ = nullptr;
-    HBRUSH back_ = nullptr;    // the style's menu background, for the frame and the margins
+    HBRUSH back_ = nullptr; // the style's menu background, for the frame and the margins
     HHOOK filterHook_ = nullptr, cbtHook_ = nullptr;
     std::function<void(UINT)> onToggle_;
 
@@ -104,5 +104,5 @@ private:
     int sepHeight_ = 0, arrowWidth_ = 0;
     MARGINS mCheck_{}, mCheckBg_{}, mItem_{}, mText_{};
 
-    static PopupMenu* current_;   // the open menu; the UI is single-threaded
+    static PopupMenu* current_; // the open menu; the UI is single-threaded
 };

@@ -92,11 +92,14 @@ Write-Host "==> Merging..." -ForegroundColor Cyan
     --input_coverage "$out\unit.cov" `
     --input_coverage "$out\integration.cov" `
     --input_coverage "$out\interactive.cov" `
-    --export_type "binary:$out\auto.cov"
+    --export_type "binary:$out\auto.cov" `
+    --export_type "cobertura:$out\auto.cobertura.xml"
 
 # Commit these two files: the build server merges them into its combined report.
-Write-Host "==> Storing the interactive tests' coverage in tests\coverage-data..." -ForegroundColor Cyan
-& (Join-Path $PSScriptRoot 'coverage-normalize.ps1') -In "$out\interactive.cobertura.xml" `
+# All of this run, not only the interactive tests: parts of the unit tests need a
+# visible mouse cursor as well, which the build server does not have.
+Write-Host "==> Storing this run's coverage in tests\coverage-data..." -ForegroundColor Cyan
+& (Join-Path $PSScriptRoot 'coverage-normalize.ps1') -In "$out\auto.cobertura.xml" `
     -Out "$repo\tests\coverage-data\local.cobertura.xml" `
     -Fingerprint "$repo\tests\coverage-data\local.fingerprint.json" -CoveredOnly
 

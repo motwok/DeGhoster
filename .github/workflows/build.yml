@@ -23,6 +23,12 @@ jobs:
         shell: pwsh
         run: ./tools/check-sources.ps1
 
+      - name: clang-format
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q "clang-format==22.1.3"
+          git ls-files '*.cpp' '*.h' | xargs "$RUNNER_TEMP/venv/bin/clang-format" --dry-run --Werror
+
   build:
     name: Build & package (Windows x64/x86)
     runs-on: windows-latest
@@ -131,7 +137,7 @@ jobs:
         shell: pwsh
         run: |
           dotnet tool restore
-          ./tools/coverage-report.ps1 -Ci coverage/coverage.cobertura.xml -OutDir coverage
+          ./tools/coverage-report.ps1 -Ci coverage/coverage.cobertura.xml -OutDir coverage -Gate
 
       - name: Upload coverage report
         if: always()

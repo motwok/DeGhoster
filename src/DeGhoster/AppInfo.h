@@ -18,6 +18,6 @@
 #pragma once
 
 namespace app {
-    inline constexpr wchar_t Name[]      = L"DeGhoster";
-    inline constexpr wchar_t CoffeeUrl[] = L"https://ko-fi.com/motwok";
-}
+inline constexpr wchar_t Name[] = L"DeGhoster";
+inline constexpr wchar_t CoffeeUrl[] = L"https://ko-fi.com/motwok";
+} // namespace app
