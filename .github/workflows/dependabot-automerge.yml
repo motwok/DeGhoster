@@ -24,7 +24,7 @@ jobs:
             gh pr merge --repo "$REPO" --squash --delete-branch "$pr" && merged=1
           done
           if [ "$merged" = 1 ]; then
-            for wf in build.yml coverage.yml release-drafter.yml; do
+            for wf in build.yml release-drafter.yml; do
               gh workflow run "$wf" --repo "$REPO" --ref master
             done
           fi

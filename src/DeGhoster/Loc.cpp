@@ -25,8 +25,8 @@
 
 namespace {
 std::unordered_map<UINT, std::wstring> g_cache;
-std::wstring g_override;   // forced UI language from DEGHOSTER_UILANG, if any
-}
+std::wstring g_override; // forced UI language from DEGHOSTER_UILANG, if any
+} // namespace
 
 namespace loc {
 
@@ -48,7 +48,8 @@ void init()
 const wchar_t* t(UINT id)
 {
     auto it = g_cache.find(id);
-    if (it != g_cache.end()) return it->second.c_str();
+    if (it != g_cache.end())
+        return it->second.c_str();
     wchar_t buf[512];
     int n = LoadStringW(GetModuleHandleW(nullptr), id, buf, ARRAYSIZE(buf));
     return g_cache.emplace(id, std::wstring(buf, n)).first->second.c_str();
@@ -59,13 +60,12 @@ bool isRtl()
     wchar_t name[LOCALE_NAME_MAX_LENGTH] = L"";
     if (!g_override.empty()) {
         lstrcpynW(name, g_override.c_str(), LOCALE_NAME_MAX_LENGTH);
-    } else if (!LCIDToLocaleName(MAKELCID(GetUserDefaultUILanguage(), SORT_DEFAULT),
-                                 name, LOCALE_NAME_MAX_LENGTH, 0)) {
+    } else if (!LCIDToLocaleName(MAKELCID(GetUserDefaultUILanguage(), SORT_DEFAULT), name, LOCALE_NAME_MAX_LENGTH, 0)) {
         return false;
     }
-    DWORD layout = 0;   // LOCALE_IREADINGLAYOUT: 1 = right-to-left
-    GetLocaleInfoEx(name, LOCALE_IREADINGLAYOUT | LOCALE_RETURN_NUMBER,
-                    (LPWSTR)&layout, sizeof(layout) / sizeof(wchar_t));
+    DWORD layout = 0; // LOCALE_IREADINGLAYOUT: 1 = right-to-left
+    GetLocaleInfoEx(name, LOCALE_IREADINGLAYOUT | LOCALE_RETURN_NUMBER, (LPWSTR)&layout,
+                    sizeof(layout) / sizeof(wchar_t));
     return layout == 1;
 }
 

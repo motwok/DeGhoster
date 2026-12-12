@@ -1,5 +1,5 @@
 # Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
-# Not run in CI. Do not run directly - use tests\coverage-manual.ps1.
+# Not run in CI. Do not run directly - use tools\coverage-manual.ps1.
 #
 # The guided run covers what an automated test cannot reach honestly. Since the
 # LifecycleTests were added, the tray menu, the About window, the per-window eye
@@ -48,7 +48,7 @@ function Report([string]$what, [bool]$ok) {
 # coverage-manual.ps1 points everything at a throwaway settings root; never touch
 # the user's own HKCU\Software\DeGhoster from here.
 $settingsRoot = $env:DEGHOSTER_SETTINGS_ROOT
-if (-not $settingsRoot) { throw "DEGHOSTER_SETTINGS_ROOT is not set - run tests\coverage-manual.ps1, not this script." }
+if (-not $settingsRoot) { throw "DEGHOSTER_SETTINGS_ROOT is not set - run tools\coverage-manual.ps1, not this script." }
 reg add "HKCU\$settingsRoot" /v GlobalEnabled /t REG_DWORD /d 1 /f | Out-Null
 
 $t64 = "DGHMAN64-$PID"

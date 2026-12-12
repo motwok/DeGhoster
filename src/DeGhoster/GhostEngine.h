@@ -55,7 +55,7 @@ public:
     // False once load() failed, i.e. the x64 hook DLL is missing or export-less.
     bool hooksAvailable() const { return hooksLoaded_; }
 
-    void onCloaked(HWND);    // hook replies routed from the host window
+    void onCloaked(HWND); // hook replies routed from the host window
     void onUncloaked(HWND);
 
 private:
@@ -65,14 +65,14 @@ private:
     // where that is rare enough to afford (startup, a window being shown, the
     // cursor reaching it), not on the periodic sweep.
     void handleCandidate(HWND, bool deep = false);
-    void updateHidden(HWND);   // refresh FixInfo::hidden; notifies on a change
-    void updateTitle(HWND);    // refresh FixInfo::title; notifies on a change
+    void updateHidden(HWND); // refresh FixInfo::hidden; notifies on a change
+    void updateTitle(HWND);  // refresh FixInfo::title; notifies on a change
     void reconcile(HWND);
     void uncloakAllAndWait(DWORD budgetMs);
-    void untrack(HWND);      // reveal it if we cloaked it, then forget the window
-    void expirePending();    // drop cloak/uncloak requests the hook never answered
+    void untrack(HWND);   // reveal it if we cloaked it, then forget the window
+    void expirePending(); // drop cloak/uncloak requests the hook never answered
     bool desiredCloaked(const FixInfo&, HWND) const;
-    bool isBadPid(DWORD pid);   // true while a failed pid is still in its cooldown
+    bool isBadPid(DWORD pid); // true while a failed pid is still in its cooldown
 
     Settings& settings_;
     Listener* listener_ = nullptr;
@@ -82,9 +82,9 @@ private:
     bool hooksLoaded_ = false;
     std::unordered_map<HWND, FixInfo> tracked_;
     std::unordered_set<HWND> cloaked_;
-    std::unordered_map<HWND, ULONGLONG> pending_;   // hwnd -> tick when the request was posted
-    std::unordered_map<DWORD, ULONGLONG> badPids_;  // failed hosts -> tick; retried after a cooldown
+    std::unordered_map<HWND, ULONGLONG> pending_;  // hwnd -> tick when the request was posted
+    std::unordered_map<DWORD, ULONGLONG> badPids_; // failed hosts -> tick; retried after a cooldown
     HWINEVENTHOOK we1_ = nullptr, we2_ = nullptr, we3_ = nullptr;
 
-    static GhostEngine* s_instance;   // for the out-of-context win-event thunk
+    static GhostEngine* s_instance; // for the out-of-context win-event thunk
 };

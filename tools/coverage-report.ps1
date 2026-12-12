@@ -7,8 +7,8 @@
 
 .DESCRIPTION
   Some tests need a real desktop with a mouse cursor (category InteractiveInput)
-  or a human (tests\coverage-manual.ps1). They run locally, and their results are
-  committed under tests\coverage-data (tests\coverage.ps1 and coverage-manual.ps1
+  or a human (tools\coverage-manual.ps1). They run locally, and their results are
+  committed under tests\coverage-data (tools\coverage.ps1 and coverage-manual.ps1
   write them). This script
 
     * normalizes the CI report (-Ci) with coverage-normalize.ps1,
@@ -30,13 +30,15 @@ $repo = Split-Path -Parent $PSScriptRoot
 $out = [IO.Path]::GetFullPath($(if ([IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path (Get-Location) $OutDir }))
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 
+Import-Module (Join-Path $PSScriptRoot 'CodeTokens.psm1') -Force
+
 $ciNorm = Join-Path $out 'ci.cobertura.xml'
 & (Join-Path $PSScriptRoot 'coverage-normalize.ps1') -In $Ci -Out $ciNorm
 
 # The committed results, without the files that changed since.
 $extras = @()
 $notes = @()
-$dataDir = Join-Path $PSScriptRoot 'coverage-data'
+$dataDir = Join-Path $repo 'tests\coverage-data'
 foreach ($report in @(Get-ChildItem $dataDir -Filter '*.cobertura.xml' -ErrorAction SilentlyContinue)) {
     $name = $report.Name -replace '\.cobertura\.xml$', ''
     $fpFile = Join-Path $dataDir "$name.fingerprint.json"
@@ -48,15 +50,45 @@ foreach ($report in @(Get-ChildItem $dataDir -Filter '*.cobertura.xml' -ErrorAct
         $now = if (Test-Path $path) { git -C $repo hash-object -- $path } else { '' }
         if ($now -ne $p.Value) { [void]$stale.Add($p.Name) }
     }
+    # Changed in comments or formatting only: the hits move to the new line numbers.
+    $maps = @{}
+    foreach ($file in @($stale)) {
+        $path = Join-Path $repo $file
+        if (-not (Test-Path $path)) { continue }
+        $old = Get-GitBlobText $repo $fp.$file
+        if ($null -eq $old) { continue }
+        $map = Get-CodeLineMap $old ([IO.File]::ReadAllText($path)) $file
+        if ($null -ne $map) { $maps[$file] = $map; [void]$stale.Remove($file) }
+    }
     [xml]$x = Get-Content $report.FullName -Raw
     foreach ($cls in @($x.SelectNodes('//class'))) {
-        if ($stale.Contains($cls.GetAttribute('filename'))) { [void]$cls.ParentNode.RemoveChild($cls) }
+        $file = $cls.GetAttribute('filename')
+        if ($stale.Contains($file)) { [void]$cls.ParentNode.RemoveChild($cls); continue }
+        if (-not $maps.ContainsKey($file)) { continue }
+        $map = $maps[$file]
+        $hits = @{}
+        foreach ($line in @($cls.SelectNodes('lines/line'))) {
+            $from = [int]$line.GetAttribute('number')
+            if (-not $map.ContainsKey($from)) { continue }
+            foreach ($n in $map[$from]) { $hits[$n] = [Math]::Max([int]$hits[$n], [int]$line.GetAttribute('hits')) }
+        }
+        $lines = $cls.SelectSingleNode('lines')
+        $lines.RemoveAll()
+        foreach ($n in ($hits.Keys | Sort-Object)) {
+            $e = $x.CreateElement('line')
+            $e.SetAttribute('number', [string]$n)
+            $e.SetAttribute('hits', [string]$hits[$n])
+            [void]$lines.AppendChild($e)
+        }
+        foreach ($m in @($cls.SelectNodes('methods/method'))) { [void]$m.ParentNode.RemoveChild($m) }
     }
     $filtered = Join-Path $out "$name.cobertura.xml"
     $x.Save($filtered)
     $extras += $filtered
     if ($stale.Count) {
         $notes += "* ``$name``: left out for changed files (re-run the local coverage): " + (($stale | Sort-Object) -join ', ')
+    } elseif ($maps.Count) {
+        $notes += "* ``$name``: included (line numbers moved for files changed in comments or formatting only)"
     } else {
         $notes += "* ``$name``: included"
     }

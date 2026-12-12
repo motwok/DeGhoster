@@ -6,7 +6,7 @@
   string catalogs that match.
 
 .DESCRIPTION
-  - Every C++, resource, C#, PowerShell and WiX source names its license
+  - Every C++, resource, C#, PowerShell (script and module) and WiX source names its license
     (SPDX-License-Identifier: AGPL-3.0-or-later) near the top.
   - Code holds no raw non-ASCII character; write it as an escape (\uXXXX). The
     string catalogs (src/DeGhoster/strings_*.rc) are data and may hold UTF-8.
@@ -24,7 +24,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 
 $spdx       = 'SPDX-License-Identifier: AGPL-3.0-or-later'
-$headerExt  = @('.cpp', '.h', '.rc', '.cs', '.ps1', '.wxs')
+$headerExt  = @('.cpp', '.h', '.rc', '.cs', '.ps1', '.psm1', '.wxs')
 $codeExt    = $headerExt + @('.in', '.cmake', '.def', '.cmd', '.manifest', '.csproj')
 $catalogDir = 'src/DeGhoster/'
 $isCatalog  = { param($f) $f.StartsWith($catalogDir) -and ([IO.Path]::GetFileName($f) -like 'strings_*.rc') }

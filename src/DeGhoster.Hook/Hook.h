@@ -22,19 +22,19 @@
 
 // Host -> DLL: commands posted to a specific window (WM_APP range).
 // The WH_GETMESSAGE hook intercepts them (m->hwnd = target window) and runs them IN-PROCESS.
-#define DGH_CLOAK          (WM_APP + 0x10)
-#define DGH_UNCLOAK        (WM_APP + 0x11)
+#define DGH_CLOAK (WM_APP + 0x10)
+#define DGH_UNCLOAK (WM_APP + 0x11)
 
 // DLL -> Host: status messages (wParam = HWND).
-#define WM_DGH_CLOAKED     (WM_APP + 0x20)
-#define WM_DGH_UNCLOAKED   (WM_APP + 0x21)
+#define WM_DGH_CLOAKED (WM_APP + 0x20)
+#define WM_DGH_UNCLOAKED (WM_APP + 0x21)
 
 // DWM-Cloak-Attribut (in-process setzbar => DWM_CLOAKED_APP).
 #ifndef DWMWA_CLOAK
-#define DWMWA_CLOAK        13
+#define DWMWA_CLOAK 13
 #endif
 #ifndef DWMWA_CLOAKED
-#define DWMWA_CLOAKED      14
+#define DWMWA_CLOAKED 14
 #endif
 
 #endif

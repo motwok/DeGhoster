@@ -88,7 +88,7 @@ confirmed; nobody is named here on suspicion.
 - **Portable ZIP**: unzip and run `DeGhoster.exe`, no installation.
 
 Full installation guide (incl. silent install): [Install.md](docs/Install.md).
-Both artifacts are produced by [`build.ps1`](build.ps1) into `dist\` — see
+Both artifacts are produced by [`tools/build.ps1`](tools/build.ps1) into `dist\` — see
 [Build.md](docs/Build.md).
 
 ## Usage (quick overview)

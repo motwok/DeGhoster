@@ -22,31 +22,33 @@
 #include <string>
 
 namespace {
-constexpr wchar_t kRunKey[]   = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+constexpr wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr wchar_t kValueName[] = L"DeGhoster";
 
 std::wstring exePath()
 {
     wchar_t buf[MAX_PATH];
     DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
-    if (n == 0 || n >= MAX_PATH) return std::wstring();
+    if (n == 0 || n >= MAX_PATH)
+        return std::wstring();
     return std::wstring(buf, n);
 }
-}  // namespace
+} // namespace
 
 namespace autostart {
 
 bool registerCurrentUser()
 {
     std::wstring path = exePath();
-    if (path.empty()) return false;
+    if (path.empty())
+        return false;
     // --taskbar so the autostarted instance comes up in the tray instead of
     // opening the main window at sign-in.
     std::wstring quoted = L"\"" + path + L"\" --taskbar";
 
     HKEY k;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, kRunKey, 0, nullptr, 0,
-                        KEY_SET_VALUE, nullptr, &k, nullptr) != ERROR_SUCCESS)
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kRunKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) !=
+        ERROR_SUCCESS)
         return false;
     LONG rc = RegSetValueExW(k, kValueName, 0, REG_SZ, (const BYTE*)quoted.c_str(),
                              (DWORD)((quoted.size() + 1) * sizeof(wchar_t)));
@@ -69,27 +71,27 @@ bool handleCommandLine(int* exitCode)
 {
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    if (!argv) return false;
+    if (!argv)
+        return false;
 
     bool handled = false;
     int code = 0;
     for (int i = 1; i < argc; ++i) {
-        if (_wcsicmp(argv[i], L"--register-autostart") == 0 ||
-            _wcsicmp(argv[i], L"/register-autostart") == 0) {
+        if (_wcsicmp(argv[i], L"--register-autostart") == 0 || _wcsicmp(argv[i], L"/register-autostart") == 0) {
             code = registerCurrentUser() ? 0 : 1;
             handled = true;
             break;
         }
-        if (_wcsicmp(argv[i], L"--unregister-autostart") == 0 ||
-            _wcsicmp(argv[i], L"/unregister-autostart") == 0) {
+        if (_wcsicmp(argv[i], L"--unregister-autostart") == 0 || _wcsicmp(argv[i], L"/unregister-autostart") == 0) {
             code = unregisterCurrentUser() ? 0 : 1;
             handled = true;
             break;
         }
     }
     LocalFree(argv);
-    if (handled && exitCode) *exitCode = code;
+    if (handled && exitCode)
+        *exitCode = code;
     return handled;
 }
 
-}  // namespace autostart
+} // namespace autostart

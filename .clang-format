@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortLambdasOnASingleLine: All
+PointerAlignment: Left
+AccessModifierOffset: -4
+FixNamespaceComments: true
+IncludeBlocks: Preserve
+# Never reorder: the manual-test check compares code token by token.
+SortIncludes: Never
+SortUsingDeclarations: Never

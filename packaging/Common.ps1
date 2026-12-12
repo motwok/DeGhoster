@@ -66,7 +66,7 @@ function Assert-BuildOutput {
     foreach ($f in $CorePayload) {
         $p = Join-Path $BuildDir $f
         if (-not (Test-Path $p)) {
-            throw "Missing build artifact '$f'. Build first (see build.ps1 / README)."
+            throw "Missing build artifact '$f'. Build first (see tools/build.ps1 / README)."
         }
     }
     $cultures = @(Get-InstalledCultures)
