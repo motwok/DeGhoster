@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # DEGHOSTER_VERSION: set by the build server (the next release, X.Y.Z); otherwise
 # git describe (e.g. 0.4.0-3-gabc1234 for the third commit after v0.4.0);
 # otherwise 0.0.0-dev.

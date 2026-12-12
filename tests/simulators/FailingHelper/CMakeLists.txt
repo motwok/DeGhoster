@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # A helper that always fails, for the integration tests (FailingHelper64.exe in
 # the x64 configure, FailingHelper32.exe in the x86 one). Windows subsystem like
 # the real helper, so it never flashes a console.

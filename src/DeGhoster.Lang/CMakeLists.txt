@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Per-language resource-only DLLs used ONLY as muirct sources (not shipped).
 # Each holds one STRINGTABLE and is named "DeGhoster.exe" so muirct computes the
 # same checksum as the LN split, associating the resulting .mui with the exe.

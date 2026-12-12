@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Native Win32 host (x64), dependency-free.
 add_executable(DeGhosterApp WIN32
   main.cpp

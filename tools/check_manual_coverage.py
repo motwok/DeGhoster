@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 """Fails when the committed manual coverage run is older than the code.
 
 tools/coverage-manual.ps1 records, next to its results, the git blob id of every file under src/ as it

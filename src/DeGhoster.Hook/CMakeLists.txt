@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Native x64/x86 hook DLL for DeGhoster.
 # exports.def gives the entry points plain, undecorated names on BOTH bitnesses
 # (x86 __stdcall would otherwise export _DgInstallHook@8 and break GetProcAddress).

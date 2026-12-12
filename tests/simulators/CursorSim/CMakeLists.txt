@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # AnyDesk session simulator for the cursor overlay tests (built for both
 # bitnesses, like the real 32-bit AnyDesk client: CursorSim64.exe in the x64
 # configure, CursorSim32.exe in the x86 configure). Not shipped.

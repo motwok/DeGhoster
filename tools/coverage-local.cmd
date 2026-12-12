@@ -1,5 +1,5 @@
 @echo off
-rem SPDX-License-Identifier: AGPL-3.0-or-later
+rem Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 rem The local run: every test under coverage, including those that need a visible mouse cursor and real
 rem clicks, stored in tests\coverage-data\local.* for the build server, which merges it into its gate.
 rem Run it in the test VM; with DEGHOSTER_NO_BUILD=1 it uses the programs already in build\.

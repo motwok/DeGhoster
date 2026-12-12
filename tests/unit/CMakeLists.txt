@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Native unit tests (links the real host sources against a throwaway registry
 # root). x64 only; not shipped.
 set(_src "${CMAKE_SOURCE_DIR}/src/DeGhoster")

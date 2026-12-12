@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 cmake_minimum_required(VERSION 3.28)
 project(DeGhoster LANGUAGES CXX)
 

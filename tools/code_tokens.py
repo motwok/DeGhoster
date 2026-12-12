@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 """Compares source files by their tokens, so that a change to comments or formatting only does not count
 as a code change, and maps the line numbers of the old file onto the new one for such a change.
 

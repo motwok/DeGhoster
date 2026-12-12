@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 """Merges Cobertura reports per file and line and checks for 100 % line coverage of src/.
 
 A line counts as covered if any report covers it; the x86 and x64 builds of a file count as one file.

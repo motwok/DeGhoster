@@ -1,5 +1,5 @@
 @echo off
-rem SPDX-License-Identifier: AGPL-3.0-or-later
+rem Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 rem Runs a command in the MSVC environment of one target bitness: tools\win-env.cmd x64|x86 <command...>
 rem DeGhoster builds both: the x64 host and the x86 hook and helper for 32-bit programs.
 setlocal EnableDelayedExpansion

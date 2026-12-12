@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Compiler settings of every target, in one place: warnings as errors, UTF-8 sources,
 # C++20, and the Windows headers' Unicode and lean variants. The test entry points
 # (src/DeGhoster/Sys.h and the DEGHOSTER_* environment variables) exist only in a

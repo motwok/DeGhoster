@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Injector helper. Built in BOTH configures: the host never loads a hook DLL
 # itself, it always delegates to a helper of the target's bitness (see ADR-0005).
 add_executable(DeGhoster.Helper WIN32 Helper.cpp res_version.rc)

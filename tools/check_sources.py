@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 """Source checks for CI: license header, no raw non-ASCII characters in code, and string catalogs that
 match.
 
-- Every source names its license (SPDX-License-Identifier: AGPL-3.0-or-later) near the top.
+- Every source names its author and license near the top:
+  "Copyright (c) Emmo Emminghaus" and "SPDX-License-Identifier: AGPL-3.0-or-later". Data and
+  configuration without comments (JSON, the GitHub settings) and the notices of others are left out.
 - Code holds no raw non-ASCII character; write it as an escape (\\uXXXX). The string catalogs
   (src/DeGhoster/strings_*.rc) are data and may hold UTF-8.
 - Every catalog defines exactly the string ids of strings_en.rc, every id that resource.h declares is in
@@ -15,9 +17,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SPDX = "SPDX-License-Identifier: AGPL-3.0-or-later"
-HEADER_SUFFIXES = {".cpp", ".h", ".rc", ".cs", ".ps1", ".psm1", ".wxs", ".py", ".sh", ".cmd", ".cmake"}
-CODE_SUFFIXES = HEADER_SUFFIXES | {".in", ".def", ".manifest", ".csproj"}
+HEADER = ("Copyright (c) Emmo Emminghaus", "SPDX-License-Identifier: AGPL-3.0-or-later")
+CODE_SUFFIXES = {".cpp", ".h", ".rc", ".cs", ".ps1", ".psm1", ".wxs",
+                 ".py", ".sh", ".cmd", ".cmake", ".in", ".def", ".manifest", ".csproj"}
 CATALOG_DIR = "src/DeGhoster/"
 
 
@@ -25,6 +27,12 @@ def tracked_files() -> list[str]:
     out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, capture_output=True,
                          text=True, check=True).stdout
     return [line for line in out.splitlines() if line and (ROOT / line).is_file()]
+
+
+def needs_header(path: str) -> bool:
+    p = Path(path)
+    return p.suffix.lower() in CODE_SUFFIXES or p.name == "CMakeLists.txt" or \
+        path.startswith((".github/workflows/", ".github/actions/")) and p.suffix == ".yml"
 
 
 def is_catalog(path: str) -> bool:
@@ -40,14 +48,14 @@ def main() -> int:
     files = tracked_files()
     for path in files:
         p = Path(path)
-        is_cmake_lists = p.name == "CMakeLists.txt"
-        if p.suffix.lower() not in CODE_SUFFIXES and not is_cmake_lists:
+        if not needs_header(path):
             continue
         data = (ROOT / path).read_bytes()
-        if (p.suffix.lower() in HEADER_SUFFIXES or is_cmake_lists or path == "src/Version.h.in") \
-                and SPDX.encode() not in b"\n".join(data.split(b"\n")[:20]):
-            errors.append(f"{path}: no '{SPDX}' in the first 20 lines")
-        if not is_catalog(path):
+        top = b"\n".join(data.split(b"\n")[:20])
+        for h in HEADER:
+            if h.encode() not in top:
+                errors.append(f"{path}: no '{h}' in the first 20 lines")
+        if not is_catalog(path) and p.suffix != ".yml":
             for number, line in enumerate(data.split(b"\n"), 1):
                 if any(b > 0x7F for b in line):
                     errors.append(f"{path}:{number}: raw non-ASCII character; write it as an escape")

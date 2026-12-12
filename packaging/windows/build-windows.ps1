@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Builds the Windows packages from the release programs: the MSI (per user or per machine, one feature per
 # UI language) and the portable ZIP. Both come from one staged payload, so they hold the same files.
 # Usage: build-windows.ps1 -BinDir <dir> -Version X.Y.Z -OutDir <dir>

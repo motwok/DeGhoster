@@ -2465,6 +2465,8 @@ static void CursorOverlaySessionTests()
 
 int main()
 {
+    // ctest reads the output through a pipe: unbuffered, so a hang shows where it stopped.
+    setvbuf(stdout, nullptr, _IONBF, 0);
     gfx::GdiPlus gdiplus;
     INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_LINK_CLASS | ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&icc);

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Localization languages (single source of truth for the build).
 # en-US is the ultimate fallback and stays embedded in the exe, so it is NOT
 # listed here. Each entry: "<culture>=<LANGID hex>=<rc file>".

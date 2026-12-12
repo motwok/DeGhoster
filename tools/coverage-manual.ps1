@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # The formerly manual test: tools\manual-driver.ps1 drives DeGhoster with the real mouse under
 # OpenCppCoverage. Stores the result in tests\coverage-data\manual.* for the build server's gate.
 

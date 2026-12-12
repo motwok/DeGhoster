@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Writes SHA256SUMS for all release files in <dir>. Usage: checksums.sh <dir>
 set -eu
 cd "$1"

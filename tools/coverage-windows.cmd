@@ -1,5 +1,5 @@
 @echo off
-rem SPDX-License-Identifier: AGPL-3.0-or-later
+rem Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 rem Builds the debug presets (x86 and x64), runs the tests under OpenCppCoverage and writes build\coverage-windows.xml.
 rem   tools\coverage-windows.cmd        the tests the build server runs (without the label "interactive")
 rem   tools\coverage-windows.cmd all    every test (needs a desktop with a visible mouse cursor)
