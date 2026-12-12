@@ -209,8 +209,8 @@ the helpers.
 
 Some tests cannot run on the build server: the ones in the **`InteractiveInput`**
 category need real clicks or a visible mouse cursor (the click-through proof and
-the AnyDesk cursor overlay tests; the runner has no mouse), and the guided run of
-`coverage-manual.ps1` needs a human. Their coverage is recorded **locally** and
+the AnyDesk cursor overlay tests; the runner has no mouse), and the "manual" run of
+`coverage-manual.ps1` takes over mouse and display scaling. Their coverage is recorded **locally** and
 committed, so the CI can count it too:
 
 - `tools\coverage.ps1` writes the interactive tests' result to
@@ -232,12 +232,12 @@ committed, so the CI can count it too:
 After changing code that the interactive tests exercise, run `tools\coverage.ps1`
 again and commit the updated files under `tests\coverage-data`. A pull request that
 changes anything under `src\` also needs a new manual run (see
-[below](#guided-manual-coverage--required-for-code-changes)). Keep the mouse still while
-`coverage.ps1` runs: the interactive tests drive the real cursor.
+[below](#unattended-manual-coverage--required-for-code-changes)). `coverage.ps1` drives the real cursor
+(interactive tests), so run it in the VM as well.
 
 At the time of writing: CI only ≈ 94 %, combined ≈ 96 % of `src\`.
 
-What is deliberately left uncovered needs either a fault injector or a human:
+What is deliberately left uncovered needs a fault injector or is not worth the fragility:
 defensive branches that only run when a Win32 call fails (`OpenProcess`,
 `CreateProcess`, the registry writes in `Autostart`), owner-draw states that
 depend on hover and press, timing windows (a helper that never signals, a cloak
@@ -250,25 +250,32 @@ are worth.
 > "missing helpers" test therefore moves the helper executables aside and puts
 > them back, rather than copying the app somewhere else.
 
-### Guided (manual) coverage — required for code changes
+### Unattended "manual" coverage — required for code changes
 
-`tools\coverage-manual.ps1` runs DeGhoster under OpenCppCoverage and walks **you**
-through manual actions on screen (open the tray menu, toggle a per-window eye,
-change display scaling, end DeGhoster via Task Manager for the helper teardown).
-Most of that is now covered automatically; the guided run is still the way to
-reach the owner-draw hover and press states. It **merges** its result with the
-automated `coverage\auto.cov` into `coverage\merged-html`:
+`tools\coverage-manual.ps1` runs DeGhoster under OpenCppCoverage and lets
+`tools\manual-driver.ps1` do what used to take a human, with the real mouse and
+real system calls: hover over and press and hold the status window's buttons and
+the per-window eye, pick tray menu entries with the mouse, change the display
+scaling of the primary monitor while the status and About windows are open, and
+finally kill DeGhoster (`TerminateProcess`) to check that the helpers unhook,
+release their hook DLLs and reveal the windows on their own. Every step is
+checked; a failed check stops the run before anything is stored. The result is
+**merged** with the automated `coverage\auto.cov` into `coverage\merged-html`:
 
 ```powershell
 .\tools\coverage.ps1          # automated run (writes coverage\auto.cov)
-.\tools\coverage-manual.ps1   # then follow the on-screen steps
+.\tools\coverage-manual.ps1   # unattended; hands off mouse and keyboard
 ```
 
-This run needs a real interactive desktop and a human, so it is **not** part of CI.
+The run takes over the mouse and the display scaling, so it belongs in a
+throwaway Windows VM with an automatic logon, not on a desktop someone works on:
+the script refuses to run outside a virtual machine unless `-OnThisDesktop` is
+given. Both scripts take `-NoBuild` to use the binaries already in `build\`, for
+example a Debug build copied into the VM.
 Like the integration tests, it uses a throwaway settings root
 (`HKCU\Software\DeGhoster_Manual_<id>`, removed afterwards), so switching windows on
 and off during the run never changes your own DeGhoster settings.
-The CI does check that it was done, though: a pull request that changes code under
+The CI does check that it was done: a pull request that changes code under
 `src\` can only merge once the committed manual run matches that code. The
 *Manual test is current* job of the [Build](../.github/workflows/build.yml) workflow
 runs `tools\check-manual-coverage.ps1`, which compares `manual.fingerprint.json` with
@@ -282,10 +289,10 @@ Because the branch must also be up to date with `master` before it merges, the o
 for a PR with code changes is:
 
 1. Merge `master` into the branch (only needed if `master` has moved).
-2. Quit any running DeGhoster, including an installed copy in the tray, then run
-   `.\tools\coverage-manual.ps1` on that state. The script refuses to start while
-   DeGhoster runs: the measured copy would hand off to the running one and exit at
-   once, recording nothing but startup code.
+2. Run `.\tools\coverage.ps1` and `.\tools\coverage-manual.ps1` on that state in
+   the VM. The script refuses to start while DeGhoster runs: the measured copy
+   would hand off to the running one and exit at once, recording nothing but
+   startup code.
 3. Commit `tests\coverage-data` and push.
 
 If `master` gets new code before the merge, the branch has to merge it and the manual
@@ -308,8 +315,8 @@ Windows jobs share the set-up and build steps of
   and working deployments. After the tests it installs the MSI per user, starts and
   quits DeGhoster and uninstalls it again (`tools\smoke-msi.ps1`).
 - **Pull requests to `master`** → the *Manual test is current* job checks that the
-  committed guided manual run
-  matches the code (see [Guided (manual) coverage](#guided-manual-coverage--required-for-code-changes)).
+  committed manual run
+  matches the code (see [Unattended "manual" coverage](#unattended-manual-coverage--required-for-code-changes)).
   It is a required status check too, and the branch protection also requires the branch
   to be **up to date with `master`**, so the tested code is the code that lands.
 - **A published GitHub Release** → the same build, and the ZIP + MSI are attached to

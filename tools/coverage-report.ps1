@@ -7,7 +7,7 @@
 
 .DESCRIPTION
   Some tests need a real desktop with a mouse cursor (category InteractiveInput)
-  or a human (tools\coverage-manual.ps1). They run locally, and their results are
+  or the unattended "manual" run (tools\coverage-manual.ps1). They run locally, and their results are
   committed under tests\coverage-data (tools\coverage.ps1 and coverage-manual.ps1
   write them). This script
 

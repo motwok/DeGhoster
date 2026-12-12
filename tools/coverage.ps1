@@ -1,7 +1,7 @@
 # Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 
 [CmdletBinding()]
-param([string]$Config = 'Debug')
+param([string]$Config = 'Debug', [switch]$NoBuild)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -27,20 +27,22 @@ function Resolve-OpenCppCoverage {
     throw "OpenCppCoverage not found. Install it with:  choco install opencppcoverage"
 }
 
-$cmake = Resolve-CMake
 $occ   = Resolve-OpenCppCoverage
 
-Write-Host "==> Building $Config (x86 + x64) with PDBs..." -ForegroundColor Cyan
-& $cmake -S $repo -B "$repo\build\cmake\x86" -A Win32 | Out-Null
-& $cmake --build "$repo\build\cmake\x86" --config $Config
-if ($LASTEXITCODE -ne 0) { throw "x86 build failed." }
-& $cmake -S $repo -B "$repo\build\cmake\x64" -A x64 | Out-Null
-& $cmake --build "$repo\build\cmake\x64" --config $Config
-if ($LASTEXITCODE -ne 0) { throw "x64 build failed." }
+if (-not $NoBuild) {
+    $cmake = Resolve-CMake
+    Write-Host "==> Building $Config (x86 + x64) with PDBs..." -ForegroundColor Cyan
+    & $cmake -S $repo -B "$repo\build\cmake\x86" -A Win32 | Out-Null
+    & $cmake --build "$repo\build\cmake\x86" --config $Config
+    if ($LASTEXITCODE -ne 0) { throw "x86 build failed." }
+    & $cmake -S $repo -B "$repo\build\cmake\x64" -A x64 | Out-Null
+    & $cmake --build "$repo\build\cmake\x64" --config $Config
+    if ($LASTEXITCODE -ne 0) { throw "x64 build failed." }
+}
 
 $out = Join-Path $repo 'coverage'
 New-Item -ItemType Directory -Path $out -Force | Out-Null
-# Clear only THIS run's outputs; keep coverage\manual.cov (from the guided run)
+# Clear only THIS run's outputs; keep coverage\manual.cov (from the manual run)
 # and the merged report so a re-run doesn't destroy the manual coverage.
 Remove-Item "$out\coverage.cobertura.xml", "$out\auto.cov", "$out\unit.cov", "$out\integration.cov", "$out\interactive.cov" -Force -ErrorAction SilentlyContinue
 if (Test-Path "$out\html") { Remove-Item "$out\html" -Recurse -Force }
@@ -85,7 +87,7 @@ Write-Host "==> Merging..." -ForegroundColor Cyan
     --input_coverage "$out\integration.cov" `
     --export_type "cobertura:$out\coverage.cobertura.xml" `
     --export_type "html:$out\html"
-# ... and everything automated, as the base for the guided manual run.
+# ... and everything automated, as the base for the manual run.
 & $occ --quiet `
     --input_coverage "$out\unit.cov" `
     --input_coverage "$out\integration.cov" `
