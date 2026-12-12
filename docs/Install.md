@@ -35,8 +35,7 @@ The installer also adds a **DeGhoster** Start-menu shortcut and sets DeGhoster t
 ## Autostart: always per-user
 
 The autostart entry is **always** written per user (`HKCU\...\CurrentVersion\Run`),
-never to the machine-wide `HKLM` Run key
-([ADR-0007](adr/0007-per-user-autostart.md)):
+never to the machine-wide `HKLM` Run key:
 
 - **Just me** install → your Run entry is created directly (and removed on uninstall).
 - **Global** install → each user who signs in gets their own Run entry automatically

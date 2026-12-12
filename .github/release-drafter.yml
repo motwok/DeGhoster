@@ -3,7 +3,7 @@
 # On every merge into master the draft release notes are rebuilt from the merged
 # pull requests, grouped by label. Publishing the draft creates the tag
 # v$RESOLVED_VERSION, which GitVersion then uses to stamp the binaries and name
-# the artifacts (see docs/adr/0008 and docs/adr/0009).
+# the artifacts.
 #
 # Labels the autolabeler applies must exist in the repo. Create these once
 # (Settings -> Labels), or apply labels manually on each PR:

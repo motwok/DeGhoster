@@ -112,9 +112,6 @@ The full guide is in the [User Manual](docs/UserManual.md).
 |---|---|
 | [User Manual](docs/UserManual.md) | Usage and troubleshooting (for end users) |
 | [Install](docs/Install.md) | Installation, language selection, silent install, uninstall |
-| [Specification](docs/Specification.md) | Requirements and observable behavior |
-| [Architecture](docs/Architecture.md) | Internal design, components, protocols |
-| [ADRs](docs/adr/README.md) | The main design decisions and their rationale |
 | [Build](docs/Build.md) | Prerequisites, building, versioning, packaging |
 
 ## Changelog
