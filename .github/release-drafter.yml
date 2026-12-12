@@ -1,9 +1,9 @@
 # Release Drafter configuration (https://github.com/release-drafter/release-drafter).
 #
 # On every merge into master the draft release notes are rebuilt from the merged
-# pull requests, grouped by label. Publishing the draft creates the tag
-# v$RESOLVED_VERSION, which GitVersion then uses to stamp the binaries and name
-# the artifacts.
+# pull requests, grouped by label, and the labels decide the next version. The
+# Build workflow publishes the draft as v$RESOLVED_VERSION when the merge changed
+# the product (see RELEASING.md).
 #
 # Labels the autolabeler applies must exist in the repo. Create these once
 # (Settings -> Labels), or apply labels manually on each PR:

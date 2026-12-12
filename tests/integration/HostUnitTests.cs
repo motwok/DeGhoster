@@ -13,16 +13,6 @@ public class HostUnitTests
     private const string RunValue = "DeGhoster";
 
     [Fact]
-    public void Settings_persistence_unit_tests_pass()
-    {
-        string exe = Path.Combine(FindBuildDir(), "UnitTests.exe");
-        Assert.True(File.Exists(exe), $"missing {exe} - build the x64 config first");
-
-        var (code, output) = Run(exe, "");
-        Assert.True(code == 0, $"native Settings unit tests failed (exit {code}):\n{output}");
-    }
-
-    [Fact]
     public void Autostart_registers_and_unregisters_per_user()
     {
         string deghoster = Path.Combine(FindBuildDir(), "DeGhoster.exe");

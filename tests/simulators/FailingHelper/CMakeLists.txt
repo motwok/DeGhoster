@@ -1,3 +1,4 @@
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # A helper that always fails, for the integration tests (FailingHelper64.exe in
 # the x64 configure, FailingHelper32.exe in the x86 one). Windows subsystem like
 # the real helper, so it never flashes a console.
@@ -10,11 +11,4 @@ else()
 endif()
 set_target_properties(FailingHelper PROPERTIES OUTPUT_NAME "FailingHelper${_bits}")
 
-target_compile_definitions(FailingHelper PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_compile_features(FailingHelper PRIVATE cxx_std_17)
-
-set(_out "${CMAKE_SOURCE_DIR}/build")
-set_target_properties(FailingHelper PROPERTIES
-  RUNTIME_OUTPUT_DIRECTORY         "${_out}"
-  RUNTIME_OUTPUT_DIRECTORY_DEBUG   "${_out}"
-  RUNTIME_OUTPUT_DIRECTORY_RELEASE "${_out}")
+deghoster_target_settings(FailingHelper)

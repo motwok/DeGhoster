@@ -1,10 +1,11 @@
+# Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 # Per-language resource-only DLLs used ONLY as muirct sources (not shipped).
 # Each holds one STRINGTABLE and is named "DeGhoster.exe" so muirct computes the
 # same checksum as the LN split, associating the resulting .mui with the exe.
 # The host's POST_BUILD step turns these into build/<culture>/DeGhoster.exe.mui.
 include("${CMAKE_SOURCE_DIR}/cmake/Languages.cmake")
 
-set(_muisrc "${CMAKE_SOURCE_DIR}/build/_muisrc")
+set(_muisrc "${DEGHOSTER_OUTPUT_DIR}/_muisrc")
 set(_src "${CMAKE_SOURCE_DIR}/src/DeGhoster")
 
 foreach(entry ${DEGHOSTER_LANGS})
@@ -18,6 +19,6 @@ foreach(entry ${DEGHOSTER_LANGS})
   set_target_properties(${tgt} PROPERTIES
     PREFIX "" OUTPUT_NAME "DeGhoster" SUFFIX ".exe"
     RUNTIME_OUTPUT_DIRECTORY "${_muisrc}/${culture}"
-    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${_muisrc}/${culture}"
-    RUNTIME_OUTPUT_DIRECTORY_DEBUG "${_muisrc}/${culture}")
+    # One import library each, apart: they all share one name.
+    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${culture}")
 endforeach()

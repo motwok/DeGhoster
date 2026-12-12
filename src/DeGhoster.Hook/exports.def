@@ -1,3 +1,4 @@
+; Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 ; Export the hook entry points under their PLAIN, undecorated names for BOTH
 ; bitnesses. Without this, x86 __stdcall exports get name-decorated
 ; (_DgInstallHook@8) and GetProcAddress(dll, "DgInstallHook") fails, so the

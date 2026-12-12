@@ -32,7 +32,8 @@ namespace loc {
 
 void init()
 {
-    // Optional per-process UI-language override (e.g. DEGHOSTER_UILANG=ja-JP),
+#ifdef DEGHOSTER_TEST_HOOKS
+    // Test builds: a per-process UI-language override (e.g. DEGHOSTER_UILANG=ja-JP),
     // applied before any resource is loaded so the loader picks that .mui.
     wchar_t buf[64];
     DWORD n = GetEnvironmentVariableW(L"DEGHOSTER_UILANG", buf, ARRAYSIZE(buf));
@@ -43,6 +44,7 @@ void init()
         ULONG num = 0;
         SetProcessPreferredUILanguages(MUI_LANGUAGE_NAME, list.c_str(), &num);
     }
+#endif
 }
 
 const wchar_t* t(UINT id)

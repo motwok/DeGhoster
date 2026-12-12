@@ -1757,7 +1757,6 @@ static void HookInjectorTests()
         const bool copied = CopyFileW(fake.c_str(), h64.c_str(), FALSE) && CopyFileW(fake.c_str(), h32.c_str(), FALSE);
         HookInjector fi;
         if (Check(copied && fi.load(dir), "injector loads the stand-in helpers")) {
-            const DWORD self = GetCurrentThreadId();
             const DWORD me = GetCurrentProcessId();
 
             Check(fi.ensure(self, me, nullptr) == HookInjector::Inject::Pending, "a failing helper is started");
@@ -1779,14 +1778,13 @@ static void HookInjectorTests()
                   "no helper when its ready event cannot be created");
             CloseHandle(squat);
 
-            HANDLE f =
-                CreateFileW(h64.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-            DWORD written = 0;
-            WriteFile(f, "not a program", 13, &written, nullptr);
-            CloseHandle(f);
+            // A directory in its place: CreateProcess fails at once. (A file that is no
+            // program sends CreateProcess down the DOS fallback, which can hang.)
+            DeleteFileW(h64.c_str());
+            CreateDirectoryW(h64.c_str(), nullptr);
             Check(fi.ensure(self, me, nullptr) == HookInjector::Inject::Failed, "no helper when it cannot be started");
 
-            DeleteFileW(h64.c_str());
+            RemoveDirectoryW(h64.c_str());
             Check(fi.ensure(self, me, nullptr) == HookInjector::Inject::Failed,
                   "no helper when its file is gone after load");
             fi.removeAll();
@@ -1823,7 +1821,7 @@ static void HookInjectorTests()
 
     // The helper's other ways out, each with its exit code.
     {
-        const std::wstring self = std::to_wstring(GetCurrentThreadId());
+        const std::wstring tid = std::to_wstring(GetCurrentThreadId());
         const std::wstring me = std::to_wstring(GetCurrentProcessId());
         Check(RunHelper(proc::ExeDir(), L"") == 1, "helper without arguments exits 1");
         Check(RunHelper(proc::ExeDir(), L"4294967292 0 " + me) == 4,
@@ -1839,16 +1837,16 @@ static void HookInjectorTests()
                       CopyFileW((std::wstring(sys) + L"\\version.dll").c_str(), (dir + L"DeGhoster.Hook64.dll").c_str(),
                                 FALSE) != FALSE,
                   "helper copied next to a foreign DLL")) {
-            Check(RunHelper(dir, self + L" 0 " + me) == 3, "helper exits 3 when the DLL lacks the hook exports");
+            Check(RunHelper(dir, tid + L" 0 " + me) == 3, "helper exits 3 when the DLL lacks the hook exports");
         }
         DeleteFileW((dir + L"DeGhoster.Helper64.exe").c_str());
         DeleteFileW((dir + L"DeGhoster.Hook64.dll").c_str());
         RemoveDirectoryW(dir.c_str());
 
         // Messages other than WM_QUIT are dispatched, and the helper keeps going.
-        std::wstring evName = L"Local\\DeGhoster.HelperReady." + me + L"." + self;
+        std::wstring evName = L"Local\\DeGhoster.HelperReady." + me + L"." + tid;
         HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, evName.c_str());
-        std::wstring cmd = L"\"" + proc::ExeDir() + L"DeGhoster.Helper64.exe\" " + self + L" 0 " + me;
+        std::wstring cmd = L"\"" + proc::ExeDir() + L"DeGhoster.Helper64.exe\" " + tid + L" 0 " + me;
         std::vector<wchar_t> buf(cmd.begin(), cmd.end());
         buf.push_back(L'\0');
         STARTUPINFOW si{sizeof(si)};
@@ -2466,6 +2464,8 @@ static void CursorOverlaySessionTests()
 
 int main()
 {
+    // ctest reads the output through a pipe: unbuffered, so a hang shows where it stopped.
+    setvbuf(stdout, nullptr, _IONBF, 0);
     gfx::GdiPlus gdiplus;
     INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_LINK_CLASS | ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&icc);

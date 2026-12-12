@@ -2,29 +2,29 @@
 
 <#
 .SYNOPSIS
-  Smoke test of the built MSI: install per user, start, quit, uninstall.
+  Smoke test of the packages: install the MSI per user, start, quit, uninstall; the ZIP's contents.
 
 .DESCRIPTION
-  Installs dist\*.msi silently for the current user and checks what a user gets:
-  the program files, the English MUI, the autostart entry with --taskbar, a
-  DeGhoster that starts and quits on --quit, and an uninstall that removes the
-  files and the autostart entry again. Uninstalls in any case.
+  Installs the MSI in -Dir silently for the current user and checks what a user gets:
+  the program files in the release version, the English MUI, the autostart entry
+  with --taskbar, a DeGhoster that starts and quits on --quit, and an uninstall that
+  removes the files and the autostart entry again. Uninstalls in any case. The ZIP
+  has to hold the same programs.
 
   Needs an interactive desktop (the CI Windows runner has one). DeGhoster must
   not be running.
 #>
 [CmdletBinding()]
-param([string]$Msi)
+param(
+    [Parameter(Mandatory)] [string] $Dir,
+    [Parameter(Mandatory)] [string] $Version
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path -Parent $PSScriptRoot
-
-if (-not $Msi) {
-    $found = @(Get-ChildItem (Join-Path $repo 'dist') -Filter *.msi)
-    if ($found.Count -ne 1) { throw "Expected exactly one MSI in dist\, found $($found.Count)." }
-    $Msi = $found[0].FullName
-}
+$Msi = Join-Path $Dir "DeGhoster-$Version-win-x64.msi"
+$Zip = Join-Path $Dir "DeGhoster-$Version-win-x64.zip"
+foreach ($f in $Msi, $Zip) { if (-not (Test-Path $f)) { throw "$f is missing." } }
 
 Add-Type @'
 using System;
@@ -37,7 +37,7 @@ public static class SmokeWin {
 $dir    = Join-Path $env:LOCALAPPDATA 'Apps\DeGhoster'
 $exe    = Join-Path $dir 'DeGhoster.exe'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$logDir = Join-Path $repo 'build'
+$logDir = [IO.Path]::GetTempPath()
 $failed = New-Object System.Collections.Generic.List[string]
 
 function Check([string]$what, [bool]$ok) {
@@ -69,6 +69,9 @@ try {
     $installed = $code -eq 0
     Check "program installed to $dir" (Test-Path $exe)
     Check 'English MUI installed' (Test-Path (Join-Path $dir 'en-US\DeGhoster.exe.mui'))
+    if (Test-Path $exe) {
+        Check "the program reports version $Version" ((Get-Item $exe).VersionInfo.ProductVersion -eq $Version)
+    }
     $run = Get-RunValue
     Check 'autostart entry starts the installed exe with --taskbar' ($run -and $run.Contains($exe) -and $run.Contains('--taskbar'))
 
@@ -93,8 +96,19 @@ try {
     }
 }
 
+Write-Host "Checking $Zip"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [IO.Compression.ZipFile]::OpenRead($Zip)
+try {
+    $names = @($archive.Entries | ForEach-Object FullName)
+    foreach ($f in 'DeGhoster.exe', 'DeGhoster.Hook64.dll', 'DeGhoster.Hook32.dll', 'DeGhoster.Helper64.exe',
+        'DeGhoster.Helper32.exe', 'en-US/DeGhoster.exe.mui') {
+        Check "the ZIP holds $f" ($names -contains $f -or $names -contains $f.Replace('/', '\'))
+    }
+} finally { $archive.Dispose() }
+
 if ($failed.Count) {
     Write-Host "$($failed.Count) check(s) failed; MSI logs: $logDir\smoke-*.log"
     exit 1
 }
-Write-Host 'MSI smoke test passed.'
+Write-Host 'Smoke test passed.'

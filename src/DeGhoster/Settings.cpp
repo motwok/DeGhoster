@@ -22,15 +22,16 @@
 #include <string>
 #include <vector>
 
-// Registry root under HKCU. Overridable via DEGHOSTER_SETTINGS_ROOT so tests can
-// use a throwaway key instead of the real "Software\DeGhoster" (same env-override
-// approach as DEGHOSTER_UILANG). Default is the production location.
+// Registry root under HKCU. A test build reads DEGHOSTER_SETTINGS_ROOT, so the
+// tests can use a throwaway key instead of the real "Software\DeGhoster".
 std::wstring Settings::RegistryKey()
 {
+#ifdef DEGHOSTER_TEST_HOOKS
     wchar_t buf[256];
     DWORD n = GetEnvironmentVariableW(L"DEGHOSTER_SETTINGS_ROOT", buf, ARRAYSIZE(buf));
     if (n > 0 && n < ARRAYSIZE(buf))
         return buf;
+#endif
     return L"Software\\DeGhoster";
 }
 

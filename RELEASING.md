@@ -1,65 +1,65 @@
 # Releasing DeGhoster
 
-DeGhoster has **no** dedicated `release.yml`. Releases come out of the interplay of
-the workflows under `.github/workflows/`. Versioning is driven end-to-end by
-GitVersion (`build/version.json`, `fullSemVer`).
+DeGhoster is released as a ZIP and an MSI attached to a GitHub release, with
+[Semantic Versioning](https://semver.org) (0.x before 1.0), plus `SHA256SUMS` over both.
+
+**Every merge into `master` that changes the product is a release**, that is changes to `src/`,
+`packaging/`, `assets/`, the CMake files, `dotnet-tools.json`, `LICENSE` or `NOTICE`. Merges that only
+touch documentation, tests or CI build nothing new; they are listed in the next real release. There is no
+manual release step: merging a pull request is the approval.
 
 ## Workflows at a glance
 
 | Workflow | File | Trigger | What it does |
 |---|---|---|---|
-| **Build** | `build.yml` | PR to `master`, push to `master`, **and** `release: published` | Builds x64 + x86, packages ZIP + MSI (`tools/build.ps1 -PackageOnly`), runs the integration tests and the MSI smoke test, uploads artifacts; also runs the source checks, coverage and, on PRs, the manual-test check. On a *published* release it also attaches the ZIP + MSI to that release. |
-| **Release Drafter** | `release-drafter.yml` | push to `master`, PR events | Keeps a **draft** release up to date: generated notes (categorized by PR labels via `.github/release-drafter.yml`) and the next version. Never publishes on its own. |
-| **Pre-Release** | `prerelease.yml` | manual `workflow_dispatch` (any branch), optional `version` input | Builds x64 + x86, packages ZIP + MSI, runs the integration tests (non-blocking), then creates/updates a GitHub **pre-release** `vX.Y.Z-…` targeting the current commit. |
+| **Build** | `build.yml` | PR to `master`, push to `master`, started by the auto-merge | Checks, tests and coverage (100 %). On `master`, if the product changed since the last release, it builds the packages with the next version, smoke-tests them and then publishes the release `vX.Y.Z` with the packages. |
+| **Release Drafter** | `release-drafter.yml` | PR events, push to `master` | Labels pull requests from their Conventional Commit titles and keeps the release notes of the next version up to date. |
+| **Dependabot** | `.github/dependabot.yml` | daily | Opens PRs for the GitHub Actions used and the test packages. |
+| **Dependabot auto-merge** | `dependabot-automerge.yml` | daily | Merges the Dependabot PRs whose checks are green and then starts the Build workflow, because a merge made by the workflow token starts no build of its own. |
 
-## Stable release flow
-
-A stable release is **not** produced automatically on push. The draft is kept
-current, but *publishing* it is a manual step that then triggers the asset build.
+## Release flow
 
 ```mermaid
-flowchart TD
-    A[Merge into master] --> B[Release Drafter updates the draft<br/>notes + next version]
-    B --> C{Ready to ship?}
-    C -- yes --> D[Publish the draft in the GitHub UI<br/>= creates the tag]
-    D --> E[Event: release published]
-    E --> F[build.yml builds fresh<br/>and attaches ZIP + MSI to the release]
+flowchart LR
+  O[maintainer merges a PR] --> M[master]
+  D[Dependabot PR, auto-merged when green] --> M
+  M --> C{product files<br/>changed since last release?}
+  C -- "no (docs, tests, CI)" --> Q[no release,<br/>listed in the next one]
+  C -- yes --> B[Build workflow:<br/>tests, coverage 100%,<br/>release programs and packages]
+  B --> T{smoke test:<br/>install the MSI,<br/>version, start and quit}
+  T -- ok --> R[publish release vX.Y.Z<br/>with ZIP, MSI, SHA256SUMS]
+  T -- fails --> N[no release, nothing published,<br/>GitHub notifies the maintainer]
 ```
 
-Steps:
-1. Merge the changes into `master`. Release Drafter refreshes the draft release
-   (notes + computed next version).
-2. When ready, open the draft in **Releases** and **Publish** it. Publishing sets
-   the tag (e.g. `v0.0.5`).
-3. Publishing fires `build.yml`'s `release: published` path, which builds the
-   binaries and uploads the ZIP + MSI onto the release with
-   `gh release upload --clobber`.
+1. A change is merged into `master` through a PR (feature branch, squash merge).
+2. The Build workflow runs all tests; below 100 % test coverage it fails.
+3. It takes the next version from Release Drafter and builds the release programs and both packages with
+   that version.
+4. The **smoke test** installs the MSI, checks that the program reports the release version, starts and
+   quits it, uninstalls it and checks the ZIP. If it fails, there is no release and nothing is published.
+5. Only then the release `vX.Y.Z` is published on exactly that commit, with notes generated from the
+   merged pull requests and the packages attached. A version never exists without its packages.
 
-## Pre-release flow
+Releases are only made from the tip of `master`; a manual run on another branch or an older commit builds
+and tests but releases nothing. Pull requests build packages with version `0.0.0`.
 
-Completely separate from the draft/stable path — for handing out a test build.
+## Version numbers
 
-```mermaid
-flowchart TD
-    A[Actions -> Pre-Release -> Run workflow] --> B[Pick a branch<br/>optional version override]
-    B --> C[Build x64 + x86, package ZIP + MSI<br/>integration tests non-blocking]
-    C --> D[Create/update GitHub pre-release<br/>vX.Y.Z-... at the chosen commit]
-```
+The next version follows from the labels of the merged pull requests:
 
-Steps:
-1. In the Actions tab, run **Pre-Release** → **Run workflow**, choose the branch,
-   and optionally set `version` (e.g. `0.0.5-rc.1`; empty = derived from the
-   branch via GitVersion).
-2. It publishes a GitHub release marked **pre-release** with the ZIP + MSI at the
-   selected commit, without touching the draft or any stable release.
+| Labels | Version step |
+|---|---|
+| `breaking`, `major` | major |
+| `feature`, `enhancement` | minor |
+| anything else (`fix`, `docs`, `chore`, `dependencies`, no label) | patch |
 
-Safety: if a *non*-pre-release already exists under the same tag, the workflow
-refuses to overwrite it.
+Labels are set automatically from Conventional Commit titles (`feat:`, `fix:`, `docs:`, ...). Add the
+`skip-changelog` label to leave a PR out of the notes.
 
-## Pre-release vs. release in one line
+## Rollback
 
-- **Pre-release:** you trigger it (`workflow_dispatch`), from any branch, and get
-  an immediate pre-release artifact to test or share.
-- **Release:** not automatic on push — the draft is maintained, but **publishing
-  is a manual step** in the UI, which then lets `build.yml` attach the final
-  assets.
+Releases are never rebuilt. To go back, install the packages of an earlier release.
+
+## Code signing
+
+The packages are not signed. Windows SmartScreen may warn when the MSI is run.
