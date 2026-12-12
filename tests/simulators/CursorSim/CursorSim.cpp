@@ -103,8 +103,7 @@ HCURSOR MakeMask()
     HBITMAP color = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
     ReleaseDC(nullptr, dc);
     auto* px = (DWORD*)bits;
-    for (int i = 0; i < w * h; ++i)
-        px[i] = (i % w) < 8 ? 0x002040F0 : 0;
+    for (int i = 0; i < w * h; ++i) px[i] = (i % w) < 8 ? 0x002040F0 : 0;
     std::vector<BYTE> andBits((size_t)2 * h);
     for (int y = 0; y < h; ++y) {
         andBits[y * 2] = 0x00;
@@ -133,10 +132,8 @@ HCURSOR MakeMono()
         b = on ? (BYTE)(b | m) : (BYTE)(b & ~m);
     };
     for (int y = 4; y < 8; ++y)
-        for (int x = 12; x < 20; ++x)
-            set(andRows, x, y, false); // black: AND 0, XOR 0
-    for (int y = 10; y < 26; ++y)
-        set(xorRows, 16, y, true); // inverting: AND 1, XOR 1
+        for (int x = 12; x < 20; ++x) set(andRows, x, y, false); // black: AND 0, XOR 0
+    for (int y = 10; y < 26; ++y) set(xorRows, 16, y, true);     // inverting: AND 1, XOR 1
     HBITMAP mask = CreateBitmap(w, h * 2, 1, 1, bits.data());
     ICONINFO ii{FALSE, 16, 16, mask, nullptr};
     HCURSOR c = (HCURSOR)CreateIconIndirect(&ii);
@@ -175,9 +172,7 @@ LRESULT CALLBACK ChildProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
                 return TRUE;
             }
             break;
-        case WM_LBUTTONDOWN:
-            CountClick();
-            return 0;
+        case WM_LBUTTONDOWN: CountClick(); return 0;
         }
     }
     if (msg == WM_PAINT) {
@@ -204,8 +199,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         }
         break;
     case WM_LBUTTONDOWN:
-        if (h == g_input)
-            CountClick();
+        if (h == g_input) CountClick();
         return 0;
     case WM_PAINT: {
         PAINTSTRUCT ps;
@@ -232,14 +226,11 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
                 g_current = g_anim[g_frame = (g_frame + 1) % kFrames];
             else
                 g_current = g_current == g_alpha ? g_mask : g_alpha;
-            if (OverInput(g_input))
-                SetCursor(g_current);
+            if (OverInput(g_input)) SetCursor(g_current);
             return 0;
         }
         break;
-    case WM_DESTROY:
-        PostQuitMessage(0);
-        return 0;
+    case WM_DESTROY: PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(h, msg, wp, lp);
 }
@@ -247,16 +238,14 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 long argLong(int argc, wchar_t** argv, const wchar_t* name, long dflt)
 {
     for (int i = 1; i < argc - 1; ++i)
-        if (_wcsicmp(argv[i], name) == 0)
-            return wcstol(argv[i + 1], nullptr, 10);
+        if (_wcsicmp(argv[i], name) == 0) return wcstol(argv[i + 1], nullptr, 10);
     return dflt;
 }
 
 const wchar_t* argStr(int argc, wchar_t** argv, const wchar_t* name, const wchar_t* dflt)
 {
     for (int i = 1; i < argc - 1; ++i)
-        if (_wcsicmp(argv[i], name) == 0)
-            return argv[i + 1];
+        if (_wcsicmp(argv[i], name) == 0) return argv[i + 1];
     return dflt;
 }
 
@@ -282,8 +271,7 @@ int wmain(int argc, wchar_t** argv)
     g_mono = MakeMono();
     g_switch = _wcsicmp(kind, L"switch") == 0;
     g_animate = _wcsicmp(kind, L"anim") == 0;
-    for (int i = 0; g_animate && i < kFrames; ++i)
-        g_anim[i] = MakeAlpha(20 + i);
+    for (int i = 0; g_animate && i < kFrames; ++i) g_anim[i] = MakeAlpha(20 + i);
     g_current = _wcsicmp(kind, L"mask") == 0   ? g_mask
                 : _wcsicmp(kind, L"mono") == 0 ? g_mono
                 : g_animate                    ? g_anim[0]
@@ -312,8 +300,7 @@ int wmain(int argc, wchar_t** argv)
         std::vector<std::wstring> classes;
         for (size_t start = 0, end; start <= chain.size(); start = end + 1) {
             end = chain.find(L',', start);
-            if (end == std::wstring::npos)
-                end = chain.size();
+            if (end == std::wstring::npos) end = chain.size();
             classes.push_back(chain.substr(start, end - start));
         }
         HWND parent = h;
@@ -349,10 +336,8 @@ int wmain(int argc, wchar_t** argv)
 
     ShowWindow(h, SW_SHOWNA);
     UpdateWindow(h);
-    if (timeoutSec > 0)
-        SetTimer(h, 1, (UINT)(timeoutSec * 1000), nullptr);
-    if (g_switch || g_animate)
-        SetTimer(h, 2, g_animate ? 50 : 25, nullptr);
+    if (timeoutSec > 0) SetTimer(h, 1, (UINT)(timeoutSec * 1000), nullptr);
+    if (g_switch || g_animate) SetTimer(h, 2, g_animate ? 50 : 25, nullptr);
 
     wprintf(L"HWND=0x%p PID=%lu\n", (void*)h, GetCurrentProcessId());
     fflush(stdout);
@@ -366,7 +351,6 @@ int wmain(int argc, wchar_t** argv)
     DestroyCursor(g_mask);
     DestroyCursor(g_mono);
     for (HCURSOR c : g_anim)
-        if (c)
-            DestroyCursor(c);
+        if (c) DestroyCursor(c);
     return 0;
 }

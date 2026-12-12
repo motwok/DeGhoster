@@ -93,8 +93,7 @@ LRESULT CALLBACK ListProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWOR
                 LVITEMW it{};
                 it.mask = LVIF_PARAM;
                 it.iItem = ht.iItem;
-                if (ListView_GetItem(h, &it))
-                    PostMessageW(GetParent(h), WM_EYE_TOGGLE, (WPARAM)it.lParam, 0);
+                if (ListView_GetItem(h, &it)) PostMessageW(GetParent(h), WM_EYE_TOGGLE, (WPARAM)it.lParam, 0);
             }
             SetWindowSubclass(h, ListProc, kListSubclassId, 0);
         }
@@ -114,8 +113,7 @@ std::wstring RowLabel(const FixInfo& fi)
 bool MainWindow::activateExisting()
 {
     HWND h = FindWindowW(kClass, nullptr);
-    if (!h)
-        return false;
+    if (!h) return false;
     PostMessageW(h, showExistingMsg(), 0, 0);
     return true;
 }
@@ -144,8 +142,7 @@ bool MainWindow::requestShutdown(DWORD timeoutMs)
 
     // The helpers go away on their own once the host is gone, but until they do
     // they still hold a hook DLL open - which is the whole reason for waiting.
-    while (GetTickCount64() < deadline && proc::HelperRunning())
-        Sleep(100);
+    while (GetTickCount64() < deadline && proc::HelperRunning()) Sleep(100);
 
     return !FindWindowW(kClass, nullptr) && !proc::HelperRunning();
 }
@@ -154,10 +151,8 @@ MainWindow::MainWindow() : engine_(settings_) {}
 
 MainWindow::~MainWindow()
 {
-    if (uiFont_)
-        DeleteObject(uiFont_);
-    if (rowSizer_)
-        ImageList_Destroy(rowSizer_);
+    if (uiFont_) DeleteObject(uiFont_);
+    if (rowSizer_) ImageList_Destroy(rowSizer_);
 }
 
 bool MainWindow::create(HINSTANCE inst, bool startHidden)
@@ -186,8 +181,7 @@ bool MainWindow::create(HINSTANCE inst, bool startHidden)
 
     DWORD ex = loc::isRtl() ? WS_EX_LAYOUTRTL : 0;
     HWND h = CreateWindowExW(ex, kClass, app::Name, WS_OVERLAPPEDWINDOW, wx, wy, ww, wh, nullptr, nullptr, inst, this);
-    if (!h)
-        return false;
+    if (!h) return false;
 
     ChangeWindowMessageFilterEx(h, WM_DGH_CLOAKED, MSGFLT_ALLOW, nullptr);
     ChangeWindowMessageFilterEx(h, WM_DGH_UNCLOAKED, MSGFLT_ALLOW, nullptr);
@@ -196,8 +190,7 @@ bool MainWindow::create(HINSTANCE inst, bool startHidden)
     // doesn't vanish for good after an Explorer crash. Allow it through the filter
     // in case we ever run elevated.
     taskbarCreatedMsg_ = RegisterWindowMessageW(L"TaskbarCreated");
-    if (taskbarCreatedMsg_)
-        ChangeWindowMessageFilterEx(h, taskbarCreatedMsg_, MSGFLT_ALLOW, nullptr);
+    if (taskbarCreatedMsg_) ChangeWindowMessageFilterEx(h, taskbarCreatedMsg_, MSGFLT_ALLOW, nullptr);
     // A second launch and the installer's --quit run at normal integrity; when we
     // run elevated, UIPI drops their messages unless they are allowed here.
     ChangeWindowMessageFilterEx(h, showExistingMsg(), MSGFLT_ALLOW, nullptr);
@@ -209,8 +202,7 @@ bool MainWindow::create(HINSTANCE inst, bool startHidden)
     applyTheme(); // before ShowWindow, so the first paint has real colours
     // Autostart (--taskbar) launches straight to the tray; the window is created
     // hidden and the user opens it from the tray icon when they want it.
-    if (!startHidden)
-        ShowWindow(h, SW_SHOW);
+    if (!startHidden) ShowWindow(h, SW_SHOW);
     layout();
     UpdateWindow(h);
 
@@ -233,8 +225,7 @@ bool MainWindow::create(HINSTANCE inst, bool startHidden)
     updateStatus();
     // A hook DLL that will not load makes the x64 path a silent no-op: ghosts are
     // listed but never fixed, with nothing to tell the user why. Say so once.
-    if (!engine_.hooksAvailable())
-        warnHooksMissing();
+    if (!engine_.hooksAvailable()) warnHooksMissing();
     return true;
 }
 
@@ -285,13 +276,11 @@ void MainWindow::onCreate()
 
 void MainWindow::applyFont()
 {
-    if (uiFont_)
-        DeleteObject(uiFont_);
+    if (uiFont_) DeleteObject(uiFont_);
     uiFont_ =
         CreateFontW(-MulDiv(9, dpi_, 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                     CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
-    if (list_)
-        SendMessageW(list_, WM_SETFONT, (WPARAM)uiFont_, TRUE);
+    if (list_) SendMessageW(list_, WM_SETFONT, (WPARAM)uiFont_, TRUE);
 
     // Force a taller row so the per-window eye can be drawn as large as the
     // global power button. A 1px-wide (invisible) small-image list bumps the
@@ -300,8 +289,7 @@ void MainWindow::applyFont()
         HIMAGELIST old = rowSizer_;
         rowSizer_ = ImageList_Create(1, S(34), ILC_COLOR32, 1, 1);
         ListView_SetImageList(list_, rowSizer_, LVSIL_SMALL);
-        if (old)
-            ImageList_Destroy(old);
+        if (old) ImageList_Destroy(old);
     }
 }
 
@@ -333,8 +321,7 @@ void MainWindow::layout()
 
 void MainWindow::sizeListColumns()
 {
-    if (!list_)
-        return;
+    if (!list_) return;
     // Base the widths on the list's own client rect, which already excludes the
     // vertical scrollbar. Using the window width instead made the columns overflow
     // (and add a horizontal scrollbar clipping the eye) once rows scrolled.
@@ -342,8 +329,7 @@ void MainWindow::sizeListColumns()
     GetClientRect(list_, &lc);
     int eye = S(54);
     int wcol = (lc.right - lc.left) - eye - S(2);
-    if (wcol < S(120))
-        wcol = S(120);
+    if (wcol < S(120)) wcol = S(120);
     ListView_SetColumnWidth(list_, 0, wcol);
     ListView_SetColumnWidth(list_, 1, eye);
 }
@@ -355,8 +341,7 @@ std::vector<std::pair<std::wstring, HWND>> MainWindow::sortedRows() const
 {
     std::vector<std::pair<std::wstring, HWND>> rows;
     rows.reserve(engine_.tracked().size());
-    for (auto& kv : engine_.tracked())
-        rows.push_back({RowLabel(kv.second), kv.first});
+    for (auto& kv : engine_.tracked()) rows.push_back({RowLabel(kv.second), kv.first});
     std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) {
         int c = CompareStringOrdinal(a.first.c_str(), -1, b.first.c_str(), -1, TRUE);
         return c ? c == CSTR_LESS_THAN : a.second < b.second;
@@ -374,8 +359,7 @@ void MainWindow::rebuildList()
         LVITEMW s{};
         s.mask = LVIF_PARAM;
         s.iItem = sel;
-        if (ListView_GetItem(list_, &s))
-            selected = (HWND)s.lParam;
+        if (ListView_GetItem(list_, &s)) selected = (HWND)s.lParam;
     }
 
     const auto rows = sortedRows();
@@ -447,8 +431,7 @@ void MainWindow::drawButton(const DRAWITEMSTRUCT* d)
 LRESULT MainWindow::listCustomDraw(NMLVCUSTOMDRAW* cd)
 {
     switch (cd->nmcd.dwDrawStage) {
-    case CDDS_PREPAINT:
-        return CDRF_NOTIFYITEMDRAW;
+    case CDDS_PREPAINT: return CDRF_NOTIFYITEMDRAW;
     case CDDS_ITEMPREPAINT: {
         bool alt = (cd->nmcd.dwItemSpec % 2) != 0;
         cd->clrTextBk = alt ? theme_.rowAlt : theme_.listBg;
@@ -506,8 +489,7 @@ COLORREF MainWindow::rowColor(HWND h) const
 
 void MainWindow::setGlobalEnabled(bool on)
 {
-    if (settings_.globalEnabled() == on)
-        return;
+    if (settings_.globalEnabled() == on) return;
     settings_.setGlobalEnabled(on);
     InvalidateRect(power_, nullptr, TRUE);
     engine_.refreshAll();
@@ -523,15 +505,12 @@ void MainWindow::applyCursorOverlay()
 }
 
 void MainWindow::showSettings()
-{
-    SettingsWindow::Show(inst_, hwnd_, theme_, dpi_, settings_);
-}
+{ SettingsWindow::Show(inst_, hwnd_, theme_, dpi_, settings_); }
 
 void MainWindow::toggleWindow(HWND ghost)
 {
     auto it = engine_.tracked().find(ghost);
-    if (it == engine_.tracked().end())
-        return;
+    if (it == engine_.tracked().end()) return;
     std::wstring key = it->second.disableKey();
     settings_.setManaged(key, !settings_.isManaged(key));
     engine_.refreshAll();
@@ -542,8 +521,7 @@ void MainWindow::toggleWindow(HWND ghost)
 void MainWindow::showWindow()
 {
     ShowWindow(hwnd_, SW_SHOW);
-    if (IsIconic(hwnd_))
-        ShowWindow(hwnd_, SW_RESTORE);
+    if (IsIconic(hwnd_)) ShowWindow(hwnd_, SW_RESTORE);
     SetForegroundWindow(hwnd_);
 }
 
@@ -554,14 +532,12 @@ void MainWindow::addTray()
     nid_.uID = 1;
     nid_.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     nid_.uCallbackMessage = WM_TRAY;
-    if (nid_.hIcon)
-        DestroyIcon(nid_.hIcon); // re-add (TaskbarCreated) would else leak the old one
+    if (nid_.hIcon) DestroyIcon(nid_.hIcon); // re-add (TaskbarCreated) would else leak the old one
     nid_.hIcon = (HICON)LoadImageW(inst_, MAKEINTRESOURCEW(IDI_APP), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON),
                                    GetSystemMetrics(SM_CYSMICON), 0);
     lstrcpynW(nid_.szTip, app::Name, ARRAYSIZE(nid_.szTip));
     KillTimer(hwnd_, kTrayRetryTimer);
-    if (Shell_NotifyIconW(NIM_ADD, &nid_))
-        return;
+    if (Shell_NotifyIconW(NIM_ADD, &nid_)) return;
     // The shell can still be busy at logon and time the request out. No
     // TaskbarCreated follows then, so without a retry the app would run with
     // neither a window nor a tray icon for the whole session.
@@ -652,16 +628,11 @@ void MainWindow::showTrayMenu()
 LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
 {
     LRESULT menuResult = 0;
-    if (PopupMenu::OwnerMessage(msg, wp, lp, menuResult))
-        return menuResult;
+    if (PopupMenu::OwnerMessage(msg, wp, lp, menuResult)) return menuResult;
 
     switch (msg) {
-    case WM_CREATE:
-        onCreate();
-        return 0;
-    case WM_SIZE:
-        layout();
-        return 0;
+    case WM_CREATE: onCreate(); return 0;
+    case WM_SIZE: layout(); return 0;
 
     case WM_ERASEBKGND: {
         RECT rc;
@@ -681,32 +652,21 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
 
-    case WM_EYE_TOGGLE:
-        toggleWindow((HWND)wp);
-        return 0;
+    case WM_EYE_TOGGLE: toggleWindow((HWND)wp); return 0;
 
-    case WM_DRAWITEM:
-        drawButton((DRAWITEMSTRUCT*)lp);
-        return TRUE;
+    case WM_DRAWITEM: drawButton((DRAWITEMSTRUCT*)lp); return TRUE;
 
     case WM_NOTIFY: {
         auto* n = (NMHDR*)lp;
-        if (n->idFrom == IDC_LIST && n->code == NM_CUSTOMDRAW)
-            return listCustomDraw((NMLVCUSTOMDRAW*)lp);
+        if (n->idFrom == IDC_LIST && n->code == NM_CUSTOMDRAW) return listCustomDraw((NMLVCUSTOMDRAW*)lp);
         return 0;
     }
 
     case WM_COMMAND:
         switch (LOWORD(wp)) {
-        case IDC_POWER:
-            setGlobalEnabled(!settings_.globalEnabled());
-            return 0;
-        case IDC_INFO:
-            InfoWindow::Show(inst_, hwnd_, theme_, dpi_);
-            return 0;
-        case IDC_SETTINGS:
-            showSettings();
-            return 0;
+        case IDC_POWER: setGlobalEnabled(!settings_.globalEnabled()); return 0;
+        case IDC_INFO: InfoWindow::Show(inst_, hwnd_, theme_, dpi_); return 0;
+        case IDC_SETTINGS: showSettings(); return 0;
         case IDC_EXIT:
             reallyExit_ = true;
             DestroyWindow(hwnd_);
@@ -724,9 +684,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
             showTrayMenu();
         return 0;
 
-    case SettingsWindow::WM_SETTINGS_CHANGED:
-        applyCursorOverlay();
-        return 0;
+    case SettingsWindow::WM_SETTINGS_CHANGED: applyCursorOverlay(); return 0;
 
     case WM_WTSSESSION_CHANGE:
         // The lock screen runs on the secure desktop where no cursor event reaches
@@ -762,8 +720,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         }
         return 0;
 
-    case WM_QUERYENDSESSION:
-        return TRUE;
+    case WM_QUERYENDSESSION: return TRUE;
 
     case WM_ENDSESSION:
         // Logoff/shutdown/Restart-Manager. Uncloak on a short budget (the session

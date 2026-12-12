@@ -29,8 +29,7 @@ std::wstring exePath()
 {
     wchar_t buf[MAX_PATH];
     DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
-    if (n == 0 || n >= MAX_PATH)
-        return std::wstring();
+    if (n == 0 || n >= MAX_PATH) return std::wstring();
     return std::wstring(buf, n);
 }
 } // namespace
@@ -40,8 +39,7 @@ namespace autostart {
 bool registerCurrentUser()
 {
     std::wstring path = exePath();
-    if (path.empty())
-        return false;
+    if (path.empty()) return false;
     // --taskbar so the autostarted instance comes up in the tray instead of
     // opening the main window at sign-in.
     std::wstring quoted = L"\"" + path + L"\" --taskbar";
@@ -60,8 +58,7 @@ bool unregisterCurrentUser()
 {
     HKEY k;
     LONG open = RegOpenKeyExW(HKEY_CURRENT_USER, kRunKey, 0, KEY_SET_VALUE, &k);
-    if (open != ERROR_SUCCESS)
-        return open == ERROR_FILE_NOT_FOUND;
+    if (open != ERROR_SUCCESS) return open == ERROR_FILE_NOT_FOUND;
     LONG rc = RegDeleteValueW(k, kValueName);
     RegCloseKey(k);
     return rc == ERROR_SUCCESS || rc == ERROR_FILE_NOT_FOUND;
@@ -71,8 +68,7 @@ bool handleCommandLine(int* exitCode)
 {
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    if (!argv)
-        return false;
+    if (!argv) return false;
 
     bool handled = false;
     int code = 0;
@@ -89,8 +85,7 @@ bool handleCommandLine(int* exitCode)
         }
     }
     LocalFree(argv);
-    if (handled && exitCode)
-        *exitCode = code;
+    if (handled && exitCode) *exitCode = code;
     return handled;
 }
 

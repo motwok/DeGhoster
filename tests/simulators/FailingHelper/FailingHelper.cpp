@@ -27,8 +27,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR args, int)
 {
     wchar_t path[MAX_PATH];
     DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
-    if (n == 0 || n >= MAX_PATH)
-        return 2;
+    if (n == 0 || n >= MAX_PATH) return 2;
     std::wstring log(path, n);
     log = log.substr(0, log.find_last_of(L'\\') + 1) + L"FailingHelper.log";
 
@@ -36,8 +35,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR args, int)
                            FILE_ATTRIBUTE_NORMAL, nullptr);
     if (f != INVALID_HANDLE_VALUE) {
         std::string line = std::to_string(GetTickCount64()) + " ";
-        for (const wchar_t* p = args; *p; ++p)
-            line += (char)*p; // digits and spaces only
+        for (const wchar_t* p = args; *p; ++p) line += (char)*p; // digits and spaces only
         line += "\r\n";
         DWORD written = 0;
         WriteFile(f, line.data(), (DWORD)line.size(), &written, nullptr);

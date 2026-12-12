@@ -29,14 +29,11 @@ std::wstring rootKey()
 {
     wchar_t buf[256];
     DWORD n = GetEnvironmentVariableW(L"DEGHOSTER_SETTINGS_ROOT", buf, ARRAYSIZE(buf));
-    if (n > 0 && n < ARRAYSIZE(buf))
-        return buf;
+    if (n > 0 && n < ARRAYSIZE(buf)) return buf;
     return L"Software\\DeGhoster";
 }
 std::wstring disabledKey()
-{
-    return rootKey() + L"\\Disabled";
-}
+{ return rootKey() + L"\\Disabled"; }
 
 // Only a real REG_DWORD counts. Without the type check a hand-made string or
 // binary value of up to four bytes was reinterpreted as a number.
@@ -66,20 +63,15 @@ int Settings::ClampZoom(int percent)
 {
     // Clamp before rounding: adding half a step first overflowed for values near
     // INT_MAX (e.g. from a hand-edited registry) and ended up at the minimum.
-    if (percent < kZoomMin)
-        percent = kZoomMin;
-    if (percent > kZoomMax)
-        percent = kZoomMax;
+    if (percent < kZoomMin) percent = kZoomMin;
+    if (percent > kZoomMax) percent = kZoomMax;
     int z = (percent + kZoomStep / 2) / kZoomStep * kZoomStep;
-    if (z > kZoomMax)
-        z = kZoomMax;
+    if (z > kZoomMax) z = kZoomMax;
     return z;
 }
 
 int Settings::ZoomForDpi(unsigned dpi)
-{
-    return ClampZoom(MulDiv((int)dpi, 100, 96));
-}
+{ return ClampZoom(MulDiv((int)dpi, 100, 96)); }
 
 void Settings::load()
 {
@@ -91,10 +83,8 @@ void Settings::load()
     HKEY k;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, rootKey().c_str(), 0, KEY_READ, &k) == ERROR_SUCCESS) {
         DWORD v = 0;
-        if (readDword(k, L"GlobalEnabled", v))
-            globalEnabled_ = v != 0;
-        if (readDword(k, L"CursorOverlayAuto", v))
-            cursorOverlayAuto_ = v != 0;
+        if (readDword(k, L"GlobalEnabled", v)) globalEnabled_ = v != 0;
+        if (readDword(k, L"CursorOverlayAuto", v)) cursorOverlayAuto_ = v != 0;
         if (readDword(k, L"CursorOverlayZoom", v)) {
             cursorOverlayZoom_ = ClampZoom((int)v);
             haveZoom = true;
@@ -119,8 +109,7 @@ void Settings::load()
         for (DWORD i = 0;; ++i) {
             DWORD len = (DWORD)name.size();
             LONG r = RegEnumValueW(k, i, name.data(), &len, nullptr, nullptr, nullptr, nullptr);
-            if (r == ERROR_NO_MORE_ITEMS)
-                break;
+            if (r == ERROR_NO_MORE_ITEMS) break;
             if (r == ERROR_SUCCESS && name[0]) {
                 // '|' cannot occur in a path or a package name, so it marks an
                 // opt-out from before the per-program switch: "<exe path>|<title>".
@@ -142,8 +131,7 @@ void Settings::load()
 
 void Settings::migrateLegacyOptOuts(const std::vector<std::wstring>& legacy)
 {
-    if (legacy.empty())
-        return;
+    if (legacy.empty()) return;
     // A window that was switched off switches its whole program off now. The
     // entries are rewritten only after the enumeration, which deleting values
     // while it runs would disturb.
@@ -157,8 +145,7 @@ void Settings::migrateLegacyOptOuts(const std::vector<std::wstring>& legacy)
                                        (DWORD)((key.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS)
             RegDeleteValueW(k, old.c_str());
     }
-    if (writable)
-        RegCloseKey(k);
+    if (writable) RegCloseKey(k);
 }
 
 void Settings::setGlobalEnabled(bool on)
@@ -180,9 +167,7 @@ void Settings::setCursorOverlayZoom(int percent)
 }
 
 bool Settings::isManaged(const std::wstring& key) const
-{
-    return disabled_.find(key) == disabled_.end();
-}
+{ return disabled_.find(key) == disabled_.end(); }
 
 void Settings::setManaged(const std::wstring& key, bool managed)
 {
@@ -193,14 +178,12 @@ void Settings::setManaged(const std::wstring& key, bool managed)
             LONG r = RegDeleteValueW(k, key.c_str());
             // Mirror the registry: only forget the opt-out if the delete stuck (or
             // the value was already gone), so the in-memory set can't drift from it.
-            if (r == ERROR_SUCCESS || r == ERROR_FILE_NOT_FOUND)
-                disabled_.erase(key);
+            if (r == ERROR_SUCCESS || r == ERROR_FILE_NOT_FOUND) disabled_.erase(key);
         } else {
             // The data only repeats the key, for someone reading the registry.
             LONG r = RegSetValueExW(k, key.c_str(), 0, REG_SZ, (const BYTE*)key.c_str(),
                                     (DWORD)((key.size() + 1) * sizeof(wchar_t)));
-            if (r == ERROR_SUCCESS)
-                disabled_.insert(key);
+            if (r == ERROR_SUCCESS) disabled_.insert(key);
         }
         RegCloseKey(k);
     }

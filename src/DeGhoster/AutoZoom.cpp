@@ -23,11 +23,9 @@ void AutoZoom::observe(uint64_t key, int visibleHeight, ULONGLONG now)
 {
     if (haveCur_) {
         const ULONGLONG dt = now > last_ ? now - last_ : 0;
-        if (dt)
-            spans_.push_back({cur_, now, std::min(dt, kMaxCreditMs)});
+        if (dt) spans_.push_back({cur_, now, std::min(dt, kMaxCreditMs)});
     }
-    if (visibleHeight > 0)
-        heights_[key] = visibleHeight;
+    if (visibleHeight > 0) heights_[key] = visibleHeight;
     cur_ = key;
     haveCur_ = true;
     last_ = now;
@@ -35,8 +33,7 @@ void AutoZoom::observe(uint64_t key, int visibleHeight, ULONGLONG now)
     // Forget what happened before the window. A span that straddles its start
     // counts only with its part inside.
     const ULONGLONG start = now > kWindowMs ? now - kWindowMs : 0;
-    while (!spans_.empty() && spans_.front().end <= start)
-        spans_.pop_front();
+    while (!spans_.empty() && spans_.front().end <= start) spans_.pop_front();
 
     auto visible = [this](uint64_t k) {
         auto it = heights_.find(k);
@@ -64,26 +61,21 @@ void AutoZoom::observe(uint64_t key, int visibleHeight, ULONGLONG now)
             best = kv.first;
             bestMs = kv.second;
         }
-    if (best != ref_ && bestMs > shown[ref_] * kHysteresis)
-        ref_ = best;
+    if (best != ref_ && bestMs > shown[ref_] * kHysteresis) ref_ = best;
 }
 
 void AutoZoom::pause(ULONGLONG now)
 {
-    if (!haveCur_)
-        return;
+    if (!haveCur_) return;
     const ULONGLONG dt = now > last_ ? now - last_ : 0;
-    if (dt)
-        spans_.push_back({cur_, now, std::min(dt, kMaxCreditMs)});
+    if (dt) spans_.push_back({cur_, now, std::min(dt, kMaxCreditMs)});
     haveCur_ = false;
 }
 
 int AutoZoom::zoom(int targetHeight) const
 {
-    if (!haveRef_ || targetHeight <= 0)
-        return 0;
+    if (!haveRef_ || targetHeight <= 0) return 0;
     auto it = heights_.find(ref_);
-    if (it == heights_.end() || it->second <= 0)
-        return 0;
+    if (it == heights_.end() || it->second <= 0) return 0;
     return Settings::ClampZoom(MulDiv(targetHeight, 100, it->second));
 }

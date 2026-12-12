@@ -36,16 +36,12 @@ constexpr wchar_t kHelper64[] = L"DeGhoster.Helper64.exe";
 constexpr wchar_t kHelper32[] = L"DeGhoster.Helper32.exe";
 
 bool Exists(const std::wstring& path)
-{
-    return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
-}
+{ return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES; }
 
 } // namespace
 
 HookInjector::~HookInjector()
-{
-    removeAll();
-}
+{ removeAll(); }
 
 bool HookInjector::load(const std::wstring& exeDir)
 {
@@ -89,8 +85,7 @@ void HookInjector::closeHelper(HelperEntry& e)
 ULONGLONG HookInjector::threadBornTime(DWORD threadId)
 {
     HANDLE t = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, threadId);
-    if (!t)
-        return 0;
+    if (!t) return 0;
     FILETIME create{}, exit{}, kernel{}, user{};
     ULONGLONG born = 0;
     if (GetThreadTimes(t, &create, &exit, &kernel, &user))
@@ -100,8 +95,7 @@ ULONGLONG HookInjector::threadBornTime(DWORD threadId)
     // enough to call it alive. (A thread that returned STILL_ACTIVE as its exit
     // code would be taken for a live one; nothing we hook does that.)
     DWORD code = 0;
-    if (born && GetExitCodeThread(t, &code) && code != STILL_ACTIVE)
-        born = 0;
+    if (born && GetExitCodeThread(t, &code) && code != STILL_ACTIVE) born = 0;
     CloseHandle(t);
     return born;
 }
@@ -116,8 +110,7 @@ HookInjector::Inject HookInjector::ensure(DWORD threadId, DWORD pid, HWND host)
         const bool alive = e.proc && WaitForSingleObject(e.proc, 0) == WAIT_TIMEOUT;
         const bool sameThread = born && born == e.born;
         if (alive && sameThread) {
-            if (e.ready && WaitForSingleObject(e.ready, 0) == WAIT_OBJECT_0)
-                return Inject::Ready;
+            if (e.ready && WaitForSingleObject(e.ready, 0) == WAIT_OBJECT_0) return Inject::Ready;
             if (GetTickCount64() - e.startedAt < kHelperReadyTimeoutMs)
                 return Inject::Pending; // still coming up; ask again next tick
             closeHelper(e);
@@ -132,19 +125,16 @@ HookInjector::Inject HookInjector::ensure(DWORD threadId, DWORD pid, HWND host)
         // A helper that died on us is reported as a failure so the caller's pid
         // cooldown throttles the retry. A live helper bound to a recycled thread
         // id is merely stale, so fall through and start a fresh one.
-        if (diedOnUs || !born)
-            return Inject::Failed;
+        if (diedOnUs || !born) return Inject::Failed;
     }
 
     // A thread that cannot be pinned (gone, or not ours to open) gets no helper:
     // its entry would read as stale on the next sweep, and the helper started
     // for it would be killed and replaced every tick.
-    if (!born)
-        return Inject::Failed;
+    if (!born) return Inject::Failed;
 
     const std::wstring exe = helperPath(pid);
-    if (!Exists(exe))
-        return Inject::Failed;
+    if (!Exists(exe)) return Inject::Failed;
 
     // The helper installs the hook asynchronously in its own process, so the hook
     // is NOT live when this returns and posting DGH_CLOAK now would lose it. The
@@ -152,8 +142,7 @@ HookInjector::Inject HookInjector::ensure(DWORD threadId, DWORD pid, HWND host)
     const DWORD myPid = GetCurrentProcessId();
     std::wstring evName = L"Local\\DeGhoster.HelperReady." + std::to_wstring(myPid) + L"." + std::to_wstring(threadId);
     HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, evName.c_str());
-    if (!ready)
-        return Inject::Failed;
+    if (!ready) return Inject::Failed;
     ResetEvent(ready); // a same-named leftover may still be signalled
 
     // Build the command line in a std::wstring: the exe path can be up to
@@ -193,8 +182,7 @@ std::vector<DWORD> HookInjector::pruneDead()
             // A helper that died while its thread lives on could not hook it (the
             // hook refused, the DLL not loadable). One that went with its thread
             // merely did its job.
-            if (!alive && sameThread)
-                died.push_back(it->second.pid);
+            if (!alive && sameThread) died.push_back(it->second.pid);
             closeHelper(it->second);
             nudge(it->first);
             it = helpers_.erase(it);
@@ -210,14 +198,12 @@ void HookInjector::removeAll()
     // Ask each helper to wind down on its own first: it then unhooks, unloads the
     // DLL and nudges its target, none of which a TerminateProcess would do.
     for (auto& kv : helpers_)
-        if (kv.second.mainThread)
-            PostThreadMessageW(kv.second.mainThread, WM_QUIT, 0, 0);
+        if (kv.second.mainThread) PostThreadMessageW(kv.second.mainThread, WM_QUIT, 0, 0);
 
     // One budget for all of them, so a wedged helper cannot hold up shutdown.
     const ULONGLONG deadline = GetTickCount64() + kHelperExitBudgetMs;
     for (auto& kv : helpers_) {
-        if (!kv.second.proc)
-            continue;
+        if (!kv.second.proc) continue;
         const ULONGLONG now = GetTickCount64();
         WaitForSingleObject(kv.second.proc, now < deadline ? (DWORD)(deadline - now) : 0);
     }

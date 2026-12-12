@@ -47,17 +47,13 @@ constexpr wchar_t kCopy[] = L"Copyright (c) Emmo Emminghaus mo2000 at mo2000 dot
 // Mirroring only flips the alignment; the reading order of the localized text
 // has to be asked for, like the settings window does.
 UINT TextFlags()
-{
-    return DT_NOPREFIX | (loc::isRtl() ? DT_RTLREADING : 0);
-}
+{ return DT_NOPREFIX | (loc::isRtl() ? DT_RTLREADING : 0); }
 } // namespace
 
 HWND InfoWindow::s_active = nullptr;
 
 HWND InfoWindow::ActiveHandle()
-{
-    return s_active;
-}
+{ return s_active; }
 
 void InfoWindow::Show(HINSTANCE inst, HWND owner, const Theme& theme, UINT dpi)
 {
@@ -105,14 +101,10 @@ void InfoWindow::Show(HINSTANCE inst, HWND owner, const Theme& theme, UINT dpi)
     }
     int x = area.left + ((area.right - area.left) - ww) / 2;
     int y = area.top + ((area.bottom - area.top) - wh) / 2;
-    if (x + ww > mi.rcWork.right)
-        x = mi.rcWork.right - ww;
-    if (y + wh > mi.rcWork.bottom)
-        y = mi.rcWork.bottom - wh;
-    if (x < mi.rcWork.left)
-        x = mi.rcWork.left;
-    if (y < mi.rcWork.top)
-        y = mi.rcWork.top;
+    if (x + ww > mi.rcWork.right) x = mi.rcWork.right - ww;
+    if (y + wh > mi.rcWork.bottom) y = mi.rcWork.bottom - wh;
+    if (x < mi.rcWork.left) x = mi.rcWork.left;
+    if (y < mi.rcWork.top) y = mi.rcWork.top;
 
     DWORD ex = WS_EX_DLGMODALFRAME | (loc::isRtl() ? WS_EX_LAYOUTRTL : 0);
     HWND h = CreateWindowExW(ex, kClass, loc::t(IDS_INFO_TITLE), WS_CAPTION | WS_SYSMENU, x, y, ww, wh, owner, nullptr,
@@ -140,8 +132,7 @@ LRESULT CALLBACK InfoWindow::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     } else {
         self = (InfoWindow*)GetWindowLongPtrW(h, GWLP_USERDATA);
     }
-    if (!self)
-        return DefWindowProcW(h, msg, wp, lp);
+    if (!self) return DefWindowProcW(h, msg, wp, lp);
 
     if (msg == WM_NCDESTROY) {
         LRESULT r = self->handle(msg, wp, lp);
@@ -156,19 +147,15 @@ void InfoWindow::applyDpiAssets()
 {
     // Own our font instead of borrowing the caller's: the main window deletes its
     // font on WM_DPICHANGED, which would leave this modeless window on a freed HFONT.
-    if (uiFont_)
-        DeleteObject(uiFont_);
+    if (uiFont_) DeleteObject(uiFont_);
     uiFont_ =
         CreateFontW(-MulDiv(9, dpi_, 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                     CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
-    if (icon_)
-        DestroyIcon(icon_);
+    if (icon_) DestroyIcon(icon_);
     icon_ = (HICON)LoadImageW((HINSTANCE)GetWindowLongPtrW(hwnd_, GWLP_HINSTANCE), MAKEINTRESOURCEW(IDI_APP),
                               IMAGE_ICON, S(48), S(48), 0);
-    if (licenseLink_)
-        SendMessageW(licenseLink_, WM_SETFONT, (WPARAM)uiFont_, TRUE);
-    if (link_)
-        SendMessageW(link_, WM_SETFONT, (WPARAM)uiFont_, TRUE);
+    if (licenseLink_) SendMessageW(licenseLink_, WM_SETFONT, (WPARAM)uiFont_, TRUE);
+    if (link_) SendMessageW(link_, WM_SETFONT, (WPARAM)uiFont_, TRUE);
 }
 
 // How much taller than its three-line slot the description needs to be at the
@@ -254,9 +241,7 @@ LRESULT InfoWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         ui::EnableHover(ok_);
         return 0;
 
-    case WM_SIZE:
-        layout();
-        return 0;
+    case WM_SIZE: layout(); return 0;
 
     case WM_DPICHANGED: {
         // The process is PerMonitorV2, so dragging this window to a monitor with a
@@ -280,8 +265,7 @@ LRESULT InfoWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         // main and the settings window do.
         if (lp && lstrcmpiW((LPCWSTR)lp, L"ImmersiveColorSet") == 0) {
             theme_ = Theme::current();
-            if (brush_)
-                DeleteObject(brush_);
+            if (brush_) DeleteObject(brush_);
             brush_ = CreateSolidBrush(theme_.back);
             ApplyDarkTitleBar(hwnd_, theme_.dark);
             InvalidateRect(hwnd_, nullptr, TRUE);
@@ -303,8 +287,7 @@ LRESULT InfoWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
     }
     case WM_DRAWITEM: {
         auto* d = (DRAWITEMSTRUCT*)lp;
-        if (d->CtlID != IDOK)
-            return TRUE;
+        if (d->CtlID != IDOK) return TRUE;
         bool active = ui::IsHot(d->hwndItem) || (d->itemState & ODS_SELECTED);
         HBRUSH b = CreateSolidBrush(active ? theme_.rowAlt : theme_.panel);
         FillRect(d->hDC, &d->rcItem, b);
@@ -337,19 +320,13 @@ LRESULT InfoWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
     case WM_COMMAND:
-        if (LOWORD(wp) == IDOK || LOWORD(wp) == IDCANCEL)
-            DestroyWindow(hwnd_);
+        if (LOWORD(wp) == IDOK || LOWORD(wp) == IDCANCEL) DestroyWindow(hwnd_);
         return 0;
-    case WM_CLOSE:
-        DestroyWindow(hwnd_);
-        return 0;
+    case WM_CLOSE: DestroyWindow(hwnd_); return 0;
     case WM_DESTROY:
-        if (icon_)
-            DestroyIcon(icon_);
-        if (brush_)
-            DeleteObject(brush_);
-        if (uiFont_)
-            DeleteObject(uiFont_);
+        if (icon_) DestroyIcon(icon_);
+        if (brush_) DeleteObject(brush_);
+        if (uiFont_) DeleteObject(uiFont_);
         return 0;
     }
     return DefWindowProcW(hwnd_, msg, wp, lp);

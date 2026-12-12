@@ -14,3 +14,9 @@ IncludeBlocks: Preserve
 # Never reorder: the manual-test check compares code token by token.
 SortIncludes: Never
 SortUsingDeclarations: Never
+# Keep short statements on one line, as the code was written.
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortEnumsOnASingleLine: true

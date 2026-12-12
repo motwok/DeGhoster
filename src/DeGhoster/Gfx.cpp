@@ -93,8 +93,6 @@ GdiPlus::GdiPlus()
 }
 
 GdiPlus::~GdiPlus()
-{
-    G::GdiplusShutdown(token_);
-}
+{ G::GdiplusShutdown(token_); }
 
 } // namespace gfx

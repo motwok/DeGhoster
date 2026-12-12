@@ -43,12 +43,8 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PT
 namespace ui {
 
 void EnableHover(HWND button)
-{
-    SetWindowSubclass(button, Proc, 1, 0);
-}
+{ SetWindowSubclass(button, Proc, 1, 0); }
 bool IsHot(HWND button)
-{
-    return GetPropW(button, L"hot") != nullptr;
-}
+{ return GetPropW(button, L"hot") != nullptr; }
 
 } // namespace ui

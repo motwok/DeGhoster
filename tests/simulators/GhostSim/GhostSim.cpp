@@ -65,9 +65,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             return 0;
         }
         break;
-    case WM_DESTROY:
-        PostQuitMessage(0);
-        return 0;
+    case WM_DESTROY: PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(h, msg, wp, lp);
 }
@@ -75,24 +73,21 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 bool argFlag(int argc, wchar_t** argv, const wchar_t* name)
 {
     for (int i = 1; i < argc; ++i)
-        if (_wcsicmp(argv[i], name) == 0)
-            return true;
+        if (_wcsicmp(argv[i], name) == 0) return true;
     return false;
 }
 
 long argLong(int argc, wchar_t** argv, const wchar_t* name, long dflt)
 {
     for (int i = 1; i < argc - 1; ++i)
-        if (_wcsicmp(argv[i], name) == 0)
-            return wcstol(argv[i + 1], nullptr, 10);
+        if (_wcsicmp(argv[i], name) == 0) return wcstol(argv[i + 1], nullptr, 10);
     return dflt;
 }
 
 const wchar_t* argStr(int argc, wchar_t** argv, const wchar_t* name, const wchar_t* dflt)
 {
     for (int i = 1; i < argc - 1; ++i)
-        if (_wcsicmp(argv[i], name) == 0)
-            return argv[i + 1];
+        if (_wcsicmp(argv[i], name) == 0) return argv[i + 1];
     return dflt;
 }
 
@@ -127,21 +122,18 @@ int wmain(int argc, wchar_t** argv)
     // doesn't apply, so the window stays invisible AND hit-testable (it eats
     // clicks). Pass --redir to drop it (then an alpha-0 ghost is click-through).
     DWORD exStyle = g_sink ? 0 : WS_EX_LAYERED;
-    if (!redir && !g_sink)
-        exStyle |= 0x00200000; // WS_EX_NOREDIRECTIONBITMAP
+    if (!redir && !g_sink) exStyle |= 0x00200000; // WS_EX_NOREDIRECTIONBITMAP
     HWND h = CreateWindowExW(exStyle, cls, title, WS_POPUP, (int)x, (int)y, 320, 200, nullptr, nullptr, inst, nullptr);
     if (!h) {
         wprintf(L"ERROR: CreateWindowEx failed (%lu)\n", GetLastError());
         return 2;
     }
 
-    if (!g_sink)
-        SetLayeredWindowAttributes(h, 0, (BYTE)alpha, LWA_ALPHA);
+    if (!g_sink) SetLayeredWindowAttributes(h, 0, (BYTE)alpha, LWA_ALPHA);
     ShowWindow(h, SW_SHOWNA);
     UpdateWindow(h);
 
-    if (timeoutSec > 0)
-        SetTimer(h, 1, (UINT)(timeoutSec * 1000), nullptr);
+    if (timeoutSec > 0) SetTimer(h, 1, (UINT)(timeoutSec * 1000), nullptr);
 
     wprintf(L"HWND=0x%p PID=%lu\n", (void*)h, GetCurrentProcessId());
     fflush(stdout);

@@ -44,8 +44,7 @@ bool HighContrast()
 UINT MonitorDpi(POINT pt)
 {
     UINT x = 96, y = 96;
-    if (FAILED(GetDpiForMonitor(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), MDT_EFFECTIVE_DPI, &x, &y)))
-        return 96;
+    if (FAILED(GetDpiForMonitor(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), MDT_EFFECTIVE_DPI, &x, &y))) return 96;
     return x;
 }
 
@@ -87,16 +86,11 @@ MARGINS Scale(UINT dpi, MARGINS m)
 
 PopupMenu::~PopupMenu()
 {
-    if (menu_)
-        DestroyMenu(menu_);
-    if (theme_)
-        CloseThemeData(theme_);
-    if (font_)
-        DeleteObject(font_);
-    if (bold_)
-        DeleteObject(bold_);
-    if (back_)
-        DeleteObject(back_);
+    if (menu_) DestroyMenu(menu_);
+    if (theme_) CloseThemeData(theme_);
+    if (font_) DeleteObject(font_);
+    if (bold_) DeleteObject(bold_);
+    if (back_) DeleteObject(back_);
 }
 
 void PopupMenu::add(Kind kind, UINT id, const std::wstring& text, bool checked, bool literal, bool isDefault,
@@ -117,31 +111,22 @@ void PopupMenu::add(Kind kind, UINT id, const std::wstring& text, bool checked, 
 }
 
 void PopupMenu::addCommand(UINT id, const wchar_t* text, bool isDefault)
-{
-    add(Kind::Command, id, text, false, false, isDefault, {});
-}
+{ add(Kind::Command, id, text, false, false, isDefault, {}); }
 
 void PopupMenu::addToggle(UINT id, const std::wstring& text, bool checked, bool literal, const std::wstring& altText)
-{
-    add(Kind::Toggle, id, text, checked, literal, false, altText);
-}
+{ add(Kind::Toggle, id, text, checked, literal, false, altText); }
 
 void PopupMenu::addNote(const wchar_t* text)
-{
-    add(Kind::Note, 0, text, false, false, false, {});
-}
+{ add(Kind::Note, 0, text, false, false, false, {}); }
 
 void PopupMenu::addSeparator()
-{
-    add(Kind::Separator, 0, {}, false, false, false, {});
-}
+{ add(Kind::Separator, 0, {}, false, false, false, {}); }
 
 void PopupMenu::setToggle(UINT id, bool checked, const wchar_t* text)
 {
     for (size_t i = 0; i < items_.size(); ++i) {
         Item& it = *items_[i];
-        if (it.kind != Kind::Toggle || it.id != id)
-            continue;
+        if (it.kind != Kind::Toggle || it.id != id) continue;
         const bool stateChanged = it.checked != checked;
         const bool nameChanged = text && it.text != text;
         it.checked = checked;
@@ -150,16 +135,12 @@ void PopupMenu::setToggle(UINT id, bool checked, const wchar_t* text)
             it.msaa.cchWText = (DWORD)it.text.size();
             it.msaa.pszWText = it.text.data();
         }
-        if (!menu_)
-            continue;
+        if (!menu_) continue;
         // The menu item keeps the state too: accessibility clients read it there.
         CheckMenuItem(menu_, (UINT)i, MF_BYPOSITION | (checked ? MF_CHECKED : MF_UNCHECKED));
-        if (!menuWnd_)
-            continue;
-        if (stateChanged)
-            NotifyWinEvent(EVENT_OBJECT_STATECHANGE, menuWnd_, OBJID_CLIENT, (LONG)i + 1);
-        if (nameChanged)
-            NotifyWinEvent(EVENT_OBJECT_NAMECHANGE, menuWnd_, OBJID_CLIENT, (LONG)i + 1);
+        if (!menuWnd_) continue;
+        if (stateChanged) NotifyWinEvent(EVENT_OBJECT_STATECHANGE, menuWnd_, OBJID_CLIENT, (LONG)i + 1);
+        if (nameChanged) NotifyWinEvent(EVENT_OBJECT_NAMECHANGE, menuWnd_, OBJID_CLIENT, (LONG)i + 1);
     }
 }
 
@@ -180,8 +161,7 @@ void PopupMenu::openTheme(HWND owner, bool dark)
                 theme_ = nullptr;
             }
         }
-        if (!theme_)
-            theme_ = OpenThemeDataForDpi(owner, L"Menu", dpi_);
+        if (!theme_) theme_ = OpenThemeDataForDpi(owner, L"Menu", dpi_);
     }
 
     if (!theme_) {
@@ -267,13 +247,10 @@ UINT PopupMenu::track(HWND owner, bool dark, POINT pt, const std::function<void(
     const UINT cmd = (UINT)TrackPopupMenuEx(menu_, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, owner, nullptr);
     PostMessageW(owner, WM_NULL, 0, 0);
 
-    if (filterHook_)
-        UnhookWindowsHookEx(filterHook_);
-    if (cbtHook_)
-        UnhookWindowsHookEx(cbtHook_);
+    if (filterHook_) UnhookWindowsHookEx(filterHook_);
+    if (cbtHook_) UnhookWindowsHookEx(cbtHook_);
     filterHook_ = cbtHook_ = nullptr;
-    if (menuWnd_ && IsWindow(menuWnd_))
-        RemoveWindowSubclass(menuWnd_, MenuWndProc, kFrameSubclassId);
+    if (menuWnd_ && IsWindow(menuWnd_)) RemoveWindowSubclass(menuWnd_, MenuWndProc, kFrameSubclassId);
     menuWnd_ = nullptr;
     current_ = nullptr;
     DestroyMenu(menu_);
@@ -284,38 +261,32 @@ UINT PopupMenu::track(HWND owner, bool dark, POINT pt, const std::function<void(
 bool PopupMenu::OwnerMessage(UINT msg, WPARAM wp, LPARAM lp, LRESULT& result)
 {
     PopupMenu* self = current_;
-    if (!self)
-        return false;
+    if (!self) return false;
     switch (msg) {
     case WM_MEASUREITEM: {
         auto* m = (MEASUREITEMSTRUCT*)lp;
-        if (m->CtlType != ODT_MENU)
-            return false;
+        if (m->CtlType != ODT_MENU) return false;
         auto own = std::find_if(self->items_.begin(), self->items_.end(),
                                 [&](const auto& it) { return (ULONG_PTR)it.get() == m->itemData; });
-        if (own == self->items_.end())
-            return false;
+        if (own == self->items_.end()) return false;
         self->measure(m);
         result = TRUE;
         return true;
     }
     case WM_DRAWITEM: {
         auto* d = (const DRAWITEMSTRUCT*)lp;
-        if (d->CtlType != ODT_MENU || (HMENU)d->hwndItem != self->menu_)
-            return false;
+        if (d->CtlType != ODT_MENU || (HMENU)d->hwndItem != self->menu_) return false;
         self->draw(d);
         result = TRUE;
         return true;
     }
     case WM_MENUCHAR:
-        if ((HMENU)lp != self->menu_)
-            return false;
+        if ((HMENU)lp != self->menu_) return false;
         result = self->menuChar((wchar_t)LOWORD(wp));
         return true;
     case WM_ENTERIDLE:
         // Fallback for a menu window the CBT hook did not see being created.
-        if (wp == MSGF_MENU && lp)
-            self->adoptMenuWindow((HWND)lp);
+        if (wp == MSGF_MENU && lp) self->adoptMenuWindow((HWND)lp);
         return false;
     }
     return false;
@@ -335,8 +306,7 @@ void PopupMenu::measure(MEASUREITEMSTRUCT* m)
     const UINT flags = DT_SINGLELINE | DT_LEFT | DT_CALCRECT | (it.literal ? DT_NOPREFIX : 0);
     RECT a{}, b{};
     DrawTextW(dc, it.text.c_str(), -1, &a, flags);
-    if (!it.alt.empty())
-        DrawTextW(dc, it.alt.c_str(), -1, &b, flags);
+    if (!it.alt.empty()) DrawTextW(dc, it.alt.c_str(), -1, &b, flags);
     SelectObject(dc, old);
     ReleaseDC(nullptr, dc);
     const int textW = (std::max)(a.right - a.left, b.right - b.left);
@@ -381,8 +351,7 @@ void PopupMenu::draw(const DRAWITEMSTRUCT* d)
         return;
     }
 
-    if (hot)
-        DrawThemeBackground(theme_, dc, MENU_POPUPITEM, off ? MPI_DISABLEDHOT : MPI_HOT, &rc, nullptr);
+    if (hot) DrawThemeBackground(theme_, dc, MENU_POPUPITEM, off ? MPI_DISABLEDHOT : MPI_HOT, &rc, nullptr);
 
     if (it.checked) {
         RECT bg{rc.left + mCheckBg_.cxLeftWidth, rc.top + (rc.bottom - rc.top - checkBgH) / 2, 0, 0};
@@ -459,18 +428,14 @@ LRESULT PopupMenu::menuChar(wchar_t ch)
     for (int k = 1; k <= n; ++k) {
         const int i = (start + k + n) % n;
         const Item& it = *items_[i];
-        if (it.kind == Kind::Separator || it.kind == Kind::Note || it.text.empty())
-            continue;
+        if (it.kind == Kind::Separator || it.kind == Kind::Note || it.text.empty()) continue;
         wchar_t c = it.text[0];
         CharUpperBuffW(&c, 1);
-        if (c != want)
-            continue;
-        if (first < 0)
-            first = i;
+        if (c != want) continue;
+        if (first < 0) first = i;
         ++matches;
     }
-    if (first < 0)
-        return MAKELRESULT(0, MNC_IGNORE);
+    if (first < 0) return MAKELRESULT(0, MNC_IGNORE);
     // A unique command runs at once; a toggle is only selected, so the menu
     // stays open for it like it does for a click.
     const bool run = matches == 1 && items_[first]->kind == Kind::Command;
@@ -480,8 +445,7 @@ LRESULT PopupMenu::menuChar(wchar_t ch)
 int PopupMenu::hotItem() const
 {
     for (int i = 0; i < (int)items_.size(); ++i)
-        if (GetMenuState(menu_, (UINT)i, MF_BYPOSITION) & MF_HILITE)
-            return i;
+        if (GetMenuState(menu_, (UINT)i, MF_BYPOSITION) & MF_HILITE) return i;
     return -1;
 }
 
@@ -497,21 +461,17 @@ bool PopupMenu::filter(const MSG& m)
     } else {
         return false;
     }
-    if (pos < 0 || pos >= (int)items_.size() || items_[pos]->kind != Kind::Toggle)
-        return false;
+    if (pos < 0 || pos >= (int)items_.size() || items_[pos]->kind != Kind::Toggle) return false;
 
     // Swallowing the release (or the Enter) is what keeps the menu open.
-    if (onToggle_)
-        onToggle_(items_[pos]->id);
-    if (menuWnd_)
-        InvalidateRect(menuWnd_, nullptr, FALSE);
+    if (onToggle_) onToggle_(items_[pos]->id);
+    if (menuWnd_) InvalidateRect(menuWnd_, nullptr, FALSE);
     return true;
 }
 
 LRESULT CALLBACK PopupMenu::FilterProc(int code, WPARAM wp, LPARAM lp)
 {
-    if (code == MSGF_MENU && current_ && current_->filter(*(const MSG*)lp))
-        return TRUE;
+    if (code == MSGF_MENU && current_ && current_->filter(*(const MSG*)lp)) return TRUE;
     return CallNextHookEx(nullptr, code, wp, lp);
 }
 
@@ -527,16 +487,13 @@ LRESULT CALLBACK PopupMenu::CbtProc(int code, WPARAM wp, LPARAM lp)
 
 void PopupMenu::adoptMenuWindow(HWND h)
 {
-    if (menuWnd_)
-        return;
+    if (menuWnd_) return;
     menuWnd_ = h;
     // With owner-drawn items the menu window falls back to a classic frame
     // and background; the native menu draws both from the style.
-    if (!theme_)
-        return;
+    if (!theme_) return;
     SetWindowSubclass(h, MenuWndProc, kFrameSubclassId, (DWORD_PTR)this);
-    if (IsWindowVisible(h))
-        RedrawWindow(h, nullptr, nullptr, RDW_FRAME | RDW_INVALIDATE);
+    if (IsWindowVisible(h)) RedrawWindow(h, nullptr, nullptr, RDW_FRAME | RDW_INVALIDATE);
 }
 
 void PopupMenu::paintFrame(HDC dc)
@@ -571,13 +528,10 @@ LRESULT CALLBACK PopupMenu::MenuWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, 
     }
     case WM_PRINT: { // the fade-in animation renders the menu through WM_PRINT
         const LRESULT r = DefSubclassProc(h, msg, wp, lp);
-        if (lp & PRF_NONCLIENT)
-            self->paintFrame((HDC)wp);
+        if (lp & PRF_NONCLIENT) self->paintFrame((HDC)wp);
         return r;
     }
-    case WM_NCDESTROY:
-        RemoveWindowSubclass(h, MenuWndProc, kFrameSubclassId);
-        break;
+    case WM_NCDESTROY: RemoveWindowSubclass(h, MenuWndProc, kFrameSubclassId); break;
     }
     return DefSubclassProc(h, msg, wp, lp);
 }

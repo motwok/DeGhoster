@@ -29,16 +29,13 @@ constexpr uint32_t kWhite = 0xFFFFFFFFu;
 uint32_t Premultiply(uint32_t c)
 {
     const uint32_t a = c >> 24;
-    if (a == 255)
-        return c;
+    if (a == 255) return c;
     auto ch = [a](uint32_t v) { return (v * a + 127) / 255; };
     return (a << 24) | (ch((c >> 16) & 0xFF) << 16) | (ch((c >> 8) & 0xFF) << 8) | ch(c & 0xFF);
 }
 
 bool Bit(const uint32_t* mask, size_t i)
-{
-    return (mask[i] & 0x00FFFFFFu) != 0;
-}
+{ return (mask[i] & 0x00FFFFFFu) != 0; }
 
 // Reads a w x h bitmap as top-down 32-bit pixels (a mask bitmap comes back as
 // 0x000000 / 0xFFFFFF per pixel).
@@ -69,8 +66,7 @@ void Decode(int w, int h, const uint32_t* color, const uint32_t* mask, POINT hot
 
     if (color) {
         bool hasAlpha = false;
-        for (size_t i = 0; i < n && !hasAlpha; ++i)
-            hasAlpha = (color[i] >> 24) != 0;
+        for (size_t i = 0; i < n && !hasAlpha; ++i) hasAlpha = (color[i] >> 24) != 0;
         for (size_t i = 0; i < n; ++i) {
             if (hasAlpha) {
                 out.px[i] = Premultiply(color[i]);
@@ -93,16 +89,13 @@ void Decode(int w, int h, const uint32_t* color, const uint32_t* mask, POINT hot
             }
         }
     }
-    if (!inverts)
-        out.xr.clear();
+    if (!inverts) out.xr.clear();
 }
 
 void AddOutline(Image& img, int radius)
 {
-    if (!img.inverts())
-        return;
-    if (radius < 1)
-        radius = 1;
+    if (!img.inverts()) return;
+    if (radius < 1) radius = 1;
 
     const int w = img.w + 2 * radius, h = img.h + 2 * radius;
     std::vector<uint32_t> px((size_t)w * h, 0);
@@ -117,17 +110,14 @@ void AddOutline(Image& img, int radius)
     const int r2 = radius * radius;
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x) {
-            if (!inv[(size_t)y * w + x])
-                continue;
+            if (!inv[(size_t)y * w + x]) continue;
             px[(size_t)y * w + x] = kBlack;
             for (int dy = -radius; dy <= radius; ++dy)
                 for (int dx = -radius; dx <= radius; ++dx) {
                     const int nx = x + dx, ny = y + dy;
-                    if (dx * dx + dy * dy > r2 || nx < 0 || ny < 0 || nx >= w || ny >= h)
-                        continue;
+                    if (dx * dx + dy * dy > r2 || nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
                     const size_t j = (size_t)ny * w + nx;
-                    if (!inv[j] && (px[j] >> 24) == 0)
-                        px[j] = kWhite;
+                    if (!inv[j] && (px[j] >> 24) == 0) px[j] = kWhite;
                 }
         }
 
@@ -153,17 +143,13 @@ void XorLayer(const Image& img, const uint32_t* screen, uint32_t* out, uint32_t 
 }
 
 int OutlineRadius(UINT dpi)
-{
-    return std::max(1, (int)std::lround(dpi / 96.0 * 0.8));
-}
+{ return std::max(1, (int)std::lround(dpi / 96.0 * 0.8)); }
 
 Image Scale(const Image& src, int zoomPercent)
 {
     Image out;
-    if (src.w <= 0 || src.h <= 0 || src.px.empty())
-        return out;
-    if (zoomPercent < 1)
-        zoomPercent = 1;
+    if (src.w <= 0 || src.h <= 0 || src.px.empty()) return out;
+    if (zoomPercent < 1) zoomPercent = 1;
 
     const int k = std::max(1, zoomPercent / 100);
     const int mw = src.w * k, mh = src.h * k; // the nearest-neighbour stage
@@ -172,8 +158,7 @@ Image Scale(const Image& src, int zoomPercent)
     out.hot.x = (src.hot.x * zoomPercent + 50) / 100;
     out.hot.y = (src.hot.y * zoomPercent + 50) / 100;
     out.px.assign((size_t)out.w * out.h, 0);
-    if (src.inverts())
-        out.xr.assign(out.px.size(), 0);
+    if (src.inverts()) out.xr.assign(out.px.size(), 0);
 
     // The nearest-neighbour image is never built: its pixel (x, y) is src(x/k, y/k).
     auto mid = [&](int x, int y) { return src.at(x / k, y / k); };
@@ -209,16 +194,14 @@ Image Scale(const Image& src, int zoomPercent)
                 double cover = 0, best = -1;
                 uint32_t pick = 0;
                 for (int c = 0; c < 4; ++c) {
-                    if (!xc[c])
-                        continue;
+                    if (!xc[c]) continue;
                     cover += wt[c];
                     if (wt[c] > best) {
                         best = wt[c];
                         pick = xc[c];
                     }
                 }
-                if (cover >= 0.5)
-                    out.xr[(size_t)y * out.w + x] = pick;
+                if (cover >= 0.5) out.xr[(size_t)y * out.w + x] = pick;
             }
         }
     }
@@ -231,8 +214,7 @@ int VisibleHeight(const Image& img)
     for (int y = 0; y < img.h; ++y)
         for (int x = 0; x < img.w; ++x)
             if ((img.at(x, y) >> 24) >= kVisibleAlpha || (img.inverts() && img.xr[(size_t)y * img.w + x])) {
-                if (top < 0)
-                    top = y;
+                if (top < 0) top = y;
                 bottom = y;
                 break;
             }
@@ -253,18 +235,15 @@ uint64_t Key(const Image& img)
     mix((uint32_t)img.h);
     mix((uint32_t)img.hot.x);
     mix((uint32_t)img.hot.y);
-    for (uint32_t c : img.px)
-        mix(c);
-    for (uint32_t c : img.xr)
-        mix(c);
+    for (uint32_t c : img.px) mix(c);
+    for (uint32_t c : img.xr) mix(c);
     return h;
 }
 
 bool Read(HCURSOR cursor, Image& out)
 {
     ICONINFO ii{};
-    if (!cursor || !GetIconInfo(cursor, &ii))
-        return false;
+    if (!cursor || !GetIconInfo(cursor, &ii)) return false;
 
     bool ok = false;
     BITMAP bm{};
@@ -286,10 +265,8 @@ bool Read(HCURSOR cursor, Image& out)
         }
     }
     ReleaseDC(nullptr, dc);
-    if (ii.hbmColor)
-        DeleteObject(ii.hbmColor);
-    if (ii.hbmMask)
-        DeleteObject(ii.hbmMask);
+    if (ii.hbmColor) DeleteObject(ii.hbmColor);
+    if (ii.hbmMask) DeleteObject(ii.hbmMask);
 
     if (ok) {
         // A cursor with nothing visible (AnyDesk's "hidden remote cursor") has

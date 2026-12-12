@@ -29,8 +29,7 @@
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
 {
     int autostartExit = 0;
-    if (autostart::handleCommandLine(&autostartExit))
-        return autostartExit;
+    if (autostart::handleCommandLine(&autostartExit)) return autostartExit;
 
     // --quit: close a running instance and wait until it and its injector helpers
     // are gone, so the files they hold open can be replaced. Deliberately handled
@@ -49,8 +48,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
                 }
             LocalFree(argv);
         }
-        if (quit)
-            return MainWindow::requestShutdown(30000) ? 0 : 1;
+        if (quit) return MainWindow::requestShutdown(30000) ? 0 : 1;
     }
 
     // Single instance: a second launch (e.g. autostart + a manual start) would give
@@ -91,17 +89,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
     InitCommonControlsEx(&icc);
 
     MainWindow window;
-    if (!window.create(inst, startHidden))
-        return 1;
+    if (!window.create(inst, startHidden)) return 1;
 
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) {
         HWND info = InfoWindow::ActiveHandle();
-        if (info && IsDialogMessageW(info, &m))
-            continue;
+        if (info && IsDialogMessageW(info, &m)) continue;
         HWND settings = SettingsWindow::ActiveHandle();
-        if (settings && IsDialogMessageW(settings, &m))
-            continue;
+        if (settings && IsDialogMessageW(settings, &m)) continue;
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }

@@ -57,9 +57,7 @@ static void PurgeDead()
 }
 
 static bool IsTracked(HWND h)
-{
-    return std::find(g_cloaked->begin(), g_cloaked->end(), h) != g_cloaked->end();
-}
+{ return std::find(g_cloaked->begin(), g_cloaked->end(), h) != g_cloaked->end(); }
 
 static void SetCloak(HWND hwnd, BOOL on)
 {
@@ -69,18 +67,14 @@ static void SetCloak(HWND hwnd, BOOL on)
 
 static bool QualifiesAsGhost(HWND hwnd)
 {
-    if (!IsWindow(hwnd))
-        return false;
+    if (!IsWindow(hwnd)) return false;
     LONG ex = GetWindowLongW(hwnd, GWL_EXSTYLE);
-    if (!(ex & WS_EX_LAYERED))
-        return false;
-    if (ex & WS_EX_TRANSPARENT)
-        return false;
+    if (!(ex & WS_EX_LAYERED)) return false;
+    if (ex & WS_EX_TRANSPARENT) return false;
     BYTE alpha = 255;
     COLORREF cr = 0;
     DWORD fl = 0;
-    if (!GetLayeredWindowAttributes(hwnd, &cr, &alpha, &fl))
-        return false;
+    if (!GetLayeredWindowAttributes(hwnd, &cr, &alpha, &fl)) return false;
     // Require the alpha flag: a colour-key-only layered window can report alpha 0
     // without actually being transparent, and must not be cloaked.
     return (fl & LWA_ALPHA) && alpha == 0;
@@ -88,8 +82,7 @@ static bool QualifiesAsGhost(HWND hwnd)
 
 static void DoCloak(HWND hwnd)
 {
-    if (!g_active)
-        return;
+    if (!g_active) return;
     EnsureInit();
     EnterCriticalSection(&g_lock);
     PurgeDead();
@@ -98,13 +91,11 @@ static void DoCloak(HWND hwnd)
     // uncloaked the window itself, and the host waits for a reply either way.
     if (QualifiesAsGhost(hwnd)) {
         SetCloak(hwnd, TRUE);
-        if (!IsTracked(hwnd))
-            g_cloaked->push_back(hwnd);
+        if (!IsTracked(hwnd)) g_cloaked->push_back(hwnd);
         notify = true;
     }
     LeaveCriticalSection(&g_lock);
-    if (notify && g_hostHwnd)
-        SendNotifyMessageW(g_hostHwnd, WM_DGH_CLOAKED, (WPARAM)hwnd, 0);
+    if (notify && g_hostHwnd) SendNotifyMessageW(g_hostHwnd, WM_DGH_CLOAKED, (WPARAM)hwnd, 0);
 }
 
 static void DoUncloak(HWND hwnd)
@@ -113,14 +104,12 @@ static void DoUncloak(HWND hwnd)
     EnterCriticalSection(&g_lock);
     bool notify = false;
     if (IsTracked(hwnd)) {
-        if (IsWindow(hwnd))
-            SetCloak(hwnd, FALSE);
+        if (IsWindow(hwnd)) SetCloak(hwnd, FALSE);
         g_cloaked->erase(std::remove(g_cloaked->begin(), g_cloaked->end(), hwnd), g_cloaked->end());
         notify = true;
     }
     LeaveCriticalSection(&g_lock);
-    if (notify && g_hostHwnd)
-        SendNotifyMessageW(g_hostHwnd, WM_DGH_UNCLOAKED, (WPARAM)hwnd, 0);
+    if (notify && g_hostHwnd) SendNotifyMessageW(g_hostHwnd, WM_DGH_UNCLOAKED, (WPARAM)hwnd, 0);
 }
 
 static LRESULT CALLBACK GetMsgProc(int code, WPARAM wParam, LPARAM lParam)
@@ -142,24 +131,20 @@ static LRESULT CALLBACK GetMsgProc(int code, WPARAM wParam, LPARAM lParam)
 // so the x86 __stdcall name stays undecorated for GetProcAddress.
 extern "C" HHOOK __stdcall DgInstallHook(DWORD threadId, HWND hostHwnd)
 {
-    if (g_appInstance == NULL)
-        return NULL;
+    if (g_appInstance == NULL) return NULL;
     g_hostHwnd = hostHwnd;
     g_active = TRUE;
     return SetWindowsHookExW(WH_GETMESSAGE, GetMsgProc, g_appInstance, threadId);
 }
 
 extern "C" BOOL __stdcall DgRemoveHook(HHOOK hook)
-{
-    return hook ? UnhookWindowsHookEx(hook) : FALSE;
-}
+{ return hook ? UnhookWindowsHookEx(hook) : FALSE; }
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved)
 {
     switch (reason) {
     case DLL_PROCESS_ATTACH:
-        if (g_appInstance == NULL)
-            g_appInstance = hModule;
+        if (g_appInstance == NULL) g_appInstance = hModule;
         DisableThreadLibraryCalls(hModule);
         EnsureInit(); // do it here, under the loader's single-thread guarantee
         break;
@@ -173,8 +158,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved)
             if (g_cloaked) {
                 EnterCriticalSection(&g_lock);
                 for (HWND h : *g_cloaked)
-                    if (IsWindow(h))
-                        SetCloak(h, FALSE);
+                    if (IsWindow(h)) SetCloak(h, FALSE);
                 g_cloaked->clear();
                 LeaveCriticalSection(&g_lock);
                 delete g_cloaked;

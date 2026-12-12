@@ -48,8 +48,7 @@ UINT DpiAt(POINT pt)
 {
     UINT x = 96, y = 96;
     HMONITOR mon = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
-    if (FAILED(GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, &x, &y)))
-        return 96;
+    if (FAILED(GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, &x, &y))) return 96;
     return x;
 }
 } // namespace
@@ -57,14 +56,11 @@ UINT DpiAt(POINT pt)
 CursorOverlay* CursorOverlay::s_instance = nullptr;
 
 CursorOverlay::~CursorOverlay()
-{
-    destroy();
-}
+{ destroy(); }
 
 bool CursorOverlay::IsAnyDeskClass(const wchar_t* cls)
 {
-    if (!cls)
-        return false;
+    if (!cls) return false;
     constexpr wchar_t kBase[] = L"ad_win";
     constexpr size_t n = ARRAYSIZE(kBase) - 1;
     return wcsncmp(cls, kBase, n) == 0 && (cls[n] == L'\0' || cls[n] == L'#');
@@ -82,15 +78,12 @@ bool CursorOverlay::IsRdpInputWindow(HWND h)
     // would hand back the owner of a top-level window instead.
     wchar_t cls[3][32] = {};
     for (int i = 0; i < 3; ++i, h = GetAncestor(h, GA_PARENT))
-        if (!h || !GetClassNameW(h, cls[i], ARRAYSIZE(cls[i])))
-            return false;
+        if (!h || !GetClassNameW(h, cls[i], ARRAYSIZE(cls[i]))) return false;
     return IsRdpInputChain(cls[0], cls[1], cls[2]);
 }
 
 bool CursorOverlay::IsRailClass(const wchar_t* cls)
-{
-    return cls && wcscmp(cls, L"RAIL_WINDOW") == 0;
-}
+{ return cls && wcscmp(cls, L"RAIL_WINDOW") == 0; }
 
 bool CursorOverlay::IsRailWindow(HWND h)
 {
@@ -100,8 +93,7 @@ bool CursorOverlay::IsRailWindow(HWND h)
 
 bool CursorOverlay::create(HINSTANCE inst)
 {
-    if (wnd_)
-        return true;
+    if (wnd_) return true;
 
     WNDCLASSEXW wc{sizeof(wc)};
     wc.lpfnWndProc = WndProc;
@@ -114,8 +106,7 @@ bool CursorOverlay::create(HINSTANCE inst)
     // never takes focus, never shows up in the taskbar or Alt+Tab.
     wnd_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
                            kClass, L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, inst, nullptr);
-    if (!wnd_)
-        return false;
+    if (!wnd_) return false;
 
     // Pixels that invert the screen go to a second window above the overlay: it
     // shows the screen under them inverted, so reading the screen must not see
@@ -135,8 +126,7 @@ bool CursorOverlay::create(HINSTANCE inst)
     }
 
     for (int id : kSystemCursorIds)
-        if (HCURSOR c = LoadCursorW(nullptr, MAKEINTRESOURCEW(id)))
-            systemCursors_.insert(c);
+        if (HCURSOR c = LoadCursorW(nullptr, MAKEINTRESOURCEW(id))) systemCursors_.insert(c);
 
     s_instance = this;
     return true;
@@ -169,8 +159,7 @@ void CursorOverlay::destroy()
     xorPx_ = nullptr;
     xorSize_ = {};
     canInvert_ = false;
-    if (s_instance == this)
-        s_instance = nullptr;
+    if (s_instance == this) s_instance = nullptr;
 }
 
 void CursorOverlay::setEnabled(bool on)
@@ -186,8 +175,7 @@ void CursorOverlay::setEnabled(bool on)
 void CursorOverlay::setAuto(bool on)
 {
     auto_ = on;
-    if (active())
-        evaluate(false);
+    if (active()) evaluate(false);
 }
 
 void CursorOverlay::refresh()
@@ -201,15 +189,13 @@ void CursorOverlay::refresh()
 void CursorOverlay::setZoom(int percent)
 {
     zoom_ = percent;
-    if (active())
-        evaluate(false); // a zoom change alone re-renders (shownZoom_ differs)
+    if (active()) evaluate(false); // a zoom change alone re-renders (shownZoom_ differs)
 }
 
 void CursorOverlay::setSessionLocked(bool locked)
 {
     locked_ = locked;
-    if (locked)
-        hide();
+    if (locked) hide();
     // Unlocked: nothing to do until the next cursor event, which arrives as soon
     // as the mouse moves on the user's desktop again.
 }
@@ -235,14 +221,11 @@ void CursorOverlay::hook(bool on)
 
 void CALLBACK CursorOverlay::OnWinEvent(HWINEVENTHOOK, DWORD event, HWND, LONG idObject, LONG, DWORD, DWORD)
 {
-    if (idObject != OBJID_CURSOR || !s_instance)
-        return;
+    if (idObject != OBJID_CURSOR || !s_instance) return;
     switch (event) {
     case EVENT_OBJECT_SHOW:
     case EVENT_OBJECT_HIDE:
-    case EVENT_OBJECT_LOCATIONCHANGE:
-        s_instance->evaluate(false);
-        break;
+    case EVENT_OBJECT_LOCATIONCHANGE: s_instance->evaluate(false); break;
     case EVENT_OBJECT_NAMECHANGE:
         // A shape change. AnyDesk may destroy a cursor and get the same handle
         // value back for the next shape, so the handle alone cannot tell.
@@ -273,8 +256,7 @@ void CursorOverlay::evaluate(bool shapeChanged)
     }
 
     POINT pt;
-    if (!GetCursorPos(&pt))
-        pt = ci.ptScreenPos;
+    if (!GetCursorPos(&pt)) pt = ci.ptScreenPos;
     // Over an AnyDesk session window (its root has AnyDesk's class), over a
     // RemoteApp window (its root has the RAIL class; the remote cursor is set on
     // that window itself) or over the input window of an RDP control, whatever
@@ -306,8 +288,7 @@ void CursorOverlay::evaluate(bool shapeChanged)
         }
         // Without a way to read the screen under itself, the overlay shows
         // inverting pixels black with a white outline instead.
-        if (!canInvert_)
-            cursorimg::AddOutline(src_, cursorimg::OutlineRadius(dpi));
+        if (!canInvert_) cursorimg::AddOutline(src_, cursorimg::OutlineRadius(dpi));
         srcKey_ = cursorimg::Key(src_);
         srcHeight_ = cursorimg::VisibleHeight(src_);
     }
@@ -331,18 +312,15 @@ void CursorOverlay::evaluate(bool shapeChanged)
 
 int CursorOverlay::effectiveZoom(HWND root, UINT dpi)
 {
-    if (!auto_)
-        return zoom_;
+    if (!auto_) return zoom_;
     // Forget windows that are gone, so the map only holds live sessions.
     if (!autos_.count(root))
-        for (auto it = autos_.begin(); it != autos_.end();)
-            it = IsWindow(it->first) ? std::next(it) : autos_.erase(it);
+        for (auto it = autos_.begin(); it != autos_.end();) it = IsWindow(it->first) ? std::next(it) : autos_.erase(it);
     AutoZoom& az = autos_[root];
     const ULONGLONG now = GetTickCount64();
     // Straight from one session window into another: the first one's clock stops.
     for (auto& kv : autos_)
-        if (kv.first != root)
-            kv.second.pause(now);
+        if (kv.first != root) kv.second.pause(now);
     az.observe(srcKey_, srcHeight_, now);
     const int z = az.zoom(TargetHeight(dpi));
     return z ? z : zoom_;
@@ -354,8 +332,7 @@ int CursorOverlay::effectiveZoom(HWND root, UINT dpi)
 int CursorOverlay::TargetHeight(UINT dpi)
 {
     auto it = targets_.find(dpi);
-    if (it != targets_.end())
-        return it->second;
+    if (it != targets_.end()) return it->second;
     cursorimg::Image arrow;
     int h = 0;
     if (cursorimg::Read(LoadCursorW(nullptr, IDC_ARROW), arrow))
@@ -369,8 +346,7 @@ bool CursorOverlay::render(HCURSOR cursor, UINT dpi, int zoom)
     shown_ = cursorimg::Scale(src_, zoom);
     POINT cur{};
     GetCursorPos(&cur);
-    if (!paint(cur))
-        return false;
+    if (!paint(cur)) return false;
 
     shownCursor_ = cursor;
     shownZoom_ = zoom;
@@ -406,12 +382,10 @@ bool CursorOverlay::paint(POINT cur)
         ok = UpdateLayeredWindow(wnd_, screen, &dst, &size, mem, &src0, 0, &blend, ULW_ALPHA) != FALSE;
         SelectObject(mem, old);
     }
-    if (dib)
-        DeleteObject(dib);
+    if (dib) DeleteObject(dib);
     DeleteDC(mem);
     ReleaseDC(nullptr, screen);
-    if (ok)
-        paintXor(cur);
+    if (ok) paintXor(cur);
     return ok;
 }
 
@@ -421,8 +395,7 @@ bool CursorOverlay::paint(POINT cur)
 // left out of captures.
 void CursorOverlay::paintXor(POINT cur)
 {
-    if (!xorWnd_)
-        return;
+    if (!xorWnd_) return;
     const cursorimg::Image& img = shown_;
     if (!img.inverts()) {
         ShowWindow(xorWnd_, SW_HIDE);
@@ -430,8 +403,7 @@ void CursorOverlay::paintXor(POINT cur)
     }
 
     if (!xorDc_ || xorSize_.cx != img.w || xorSize_.cy != img.h) {
-        if (!xorDc_)
-            xorDc_ = CreateCompatibleDC(nullptr);
+        if (!xorDc_) xorDc_ = CreateCompatibleDC(nullptr);
         BITMAPINFO bi{};
         bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
         bi.bmiHeader.biWidth = img.w;
@@ -442,14 +414,12 @@ void CursorOverlay::paintXor(POINT cur)
         void* bits = nullptr;
         HBITMAP bmp = CreateDIBSection(xorDc_, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
         if (!bmp || !bits) {
-            if (bmp)
-                DeleteObject(bmp);
+            if (bmp) DeleteObject(bmp);
             ShowWindow(xorWnd_, SW_HIDE);
             return;
         }
         SelectObject(xorDc_, bmp); // deselects the previous one, which can go now
-        if (xorBmp_)
-            DeleteObject(xorBmp_);
+        if (xorBmp_) DeleteObject(xorBmp_);
         xorBmp_ = bmp;
         xorPx_ = static_cast<uint32_t*>(bits);
         xorSize_ = {img.w, img.h};
@@ -498,13 +468,10 @@ void CursorOverlay::place(POINT pt)
 
 void CursorOverlay::hide()
 {
-    if (visible_ && wnd_)
-        ShowWindow(wnd_, SW_HIDE);
+    if (visible_ && wnd_) ShowWindow(wnd_, SW_HIDE);
     visible_ = false;
-    if (wnd_)
-        KillTimer(wnd_, kRefreshTimer);
-    if (xorWnd_)
-        ShowWindow(xorWnd_, SW_HIDE);
+    if (wnd_) KillTimer(wnd_, kRefreshTimer);
+    if (xorWnd_) ShowWindow(xorWnd_, SW_HIDE);
     // Forget what the window holds: AnyDesk can destroy a cursor and get the same
     // handle value back for its next shape, so after a hide (a failed read among
     // them) an unchanged handle must not re-show the old picture unread.
@@ -513,30 +480,24 @@ void CursorOverlay::hide()
     // Off screen now: the automatic zoom must not credit the time until the
     // cursor is next seen to whatever picture was shown last.
     const ULONGLONG now = GetTickCount64();
-    for (auto& kv : autos_)
-        kv.second.pause(now);
+    for (auto& kv : autos_) kv.second.pause(now);
 }
 
 void CursorOverlay::hideSystemCursor(bool hideIt)
 {
-    if (hideIt == cursorHidden_)
-        return; // only on a state change
+    if (hideIt == cursorHidden_) return; // only on a state change
     if (hideIt && !magInit_) {
         magInit_ = MagInitialize() != FALSE;
-        if (!magInit_)
-            return; // then the small cursor simply stays visible
+        if (!magInit_) return; // then the small cursor simply stays visible
     }
     // Only the result counts: GetLastError can be stale after a successful call.
-    if (MagShowSystemCursor(hideIt ? FALSE : TRUE))
-        cursorHidden_ = hideIt;
+    if (MagShowSystemCursor(hideIt ? FALSE : TRUE)) cursorHidden_ = hideIt;
 }
 
 LRESULT CALLBACK CursorOverlay::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
-    if (msg == WM_NCHITTEST)
-        return HTTRANSPARENT;
-    if (msg == WM_MOUSEACTIVATE)
-        return MA_NOACTIVATE;
+    if (msg == WM_NCHITTEST) return HTTRANSPARENT;
+    if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
     if (msg == WM_PAINT && s_instance && h == s_instance->xorWnd_) {
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(h, &ps);
@@ -555,8 +516,7 @@ LRESULT CALLBACK CursorOverlay::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         // Below a resting mouse the screen under an inverting cursor can change.
         if (s_instance && s_instance->visible_ && s_instance->shown_.inverts()) {
             POINT cur{};
-            if (GetCursorPos(&cur))
-                s_instance->paint(cur);
+            if (GetCursorPos(&cur)) s_instance->paint(cur);
         } else {
             KillTimer(h, kRefreshTimer);
         }

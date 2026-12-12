@@ -39,8 +39,7 @@ static int g_failures = 0;
 static bool Check(bool cond, const char* what)
 {
     std::printf(cond ? "  [ok]   %s\n" : "  [FAIL] %s\n", what);
-    if (!cond)
-        ++g_failures;
+    if (!cond) ++g_failures;
     return cond;
 }
 
@@ -115,8 +114,7 @@ static void SettingsTests()
                 L"C:\\Program Files\\WindowsApps\\Pkg.Name_1.2.3.4_x64__pub123\\bin\\App.exe|T",
                 L"|untitled from an unreadable process",
             };
-            for (const wchar_t* n : old)
-                RegSetValueExW(k, n, 0, REG_SZ, (const BYTE*)L"t", 2 * sizeof(wchar_t));
+            for (const wchar_t* n : old) RegSetValueExW(k, n, 0, REG_SZ, (const BYTE*)L"t", 2 * sizeof(wchar_t));
             RegCloseKey(k);
         }
         Settings s;
@@ -129,12 +127,9 @@ static void SettingsTests()
             wchar_t n[4096];
             for (DWORD i = 0;; ++i) {
                 DWORD len = ARRAYSIZE(n);
-                if (RegEnumValueW(k, i, n, &len, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS)
-                    break;
-                if (wcschr(n, L'|'))
-                    anyOld = true;
-                if (lstrcmpW(n, L"C:\\Legacy\\Old.exe") == 0)
-                    hasNew = true;
+                if (RegEnumValueW(k, i, n, &len, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+                if (wcschr(n, L'|')) anyOld = true;
+                if (lstrcmpW(n, L"C:\\Legacy\\Old.exe") == 0) hasNew = true;
             }
             RegCloseKey(k);
         }
@@ -151,8 +146,7 @@ static void SettingsTests()
         DWORD v = 0, sz = sizeof(v);
         bool had = RegOpenKeyExW(HKEY_CURRENT_USER, root.c_str(), 0, KEY_READ, &k) == ERROR_SUCCESS &&
                    RegQueryValueExW(k, L"CursorOverlayZoom", nullptr, nullptr, (LPBYTE)&v, &sz) == ERROR_SUCCESS;
-        if (had)
-            RegCloseKey(k);
+        if (had) RegCloseKey(k);
         Check(had && (int)v == Settings::ZoomForDpi(GetDpiForSystem()),
               "first load stores the monitor scaling as CursorOverlayZoom");
 
@@ -331,8 +325,7 @@ static HCURSOR MakeCursor(int w, int h, const uint32_t* argb, const BYTE* andBit
     HBITMAP mask = CreateBitmap(w, mono ? h * 2 : h, 1, 1, andBits);
     ICONINFO ii{FALSE, (DWORD)hot.x, (DWORD)hot.y, mask, color};
     HCURSOR c = (HCURSOR)CreateIconIndirect(&ii);
-    if (color)
-        DeleteObject(color);
+    if (color) DeleteObject(color);
     DeleteObject(mask);
     return c;
 }
@@ -454,8 +447,7 @@ static void CursorImageTests()
         img.px = {0xFF102030u};
         Image big = Scale(img, 500);
         bool same = big.w == 5 && big.h == 5;
-        for (uint32_t c : big.px)
-            same = same && c == 0xFF102030u;
+        for (uint32_t c : big.px) same = same && c == 0xFF102030u;
         Check(same, "a single pixel at 500 % becomes an exact 5x5 block");
     }
     {
@@ -478,8 +470,7 @@ static void CursorImageTests()
         Check(big.w == 8 && big.h == 8, "250 % of 3 px is round(7.5) = 8 px");
         Check(big.hot.x == 3 && big.hot.y == 5, "hotspot is scaled and rounded");
         bool flat = true;
-        for (uint32_t c : big.px)
-            flat = flat && c == 0xFFE02020u;
+        for (uint32_t c : big.px) flat = flat && c == 0xFFE02020u;
         Check(flat, "a flat colour stays flat: clamped edges, no seams");
     }
     { // bilinear part: a half-step between transparent and white is half white
@@ -525,8 +516,7 @@ static void CursorImageTests()
         Check(Read(LoadCursorW(nullptr, IDC_ARROW), img) && img.w > 0 && img.h > 0, "the system arrow can be read");
 
         uint32_t px[4 * 6];
-        for (auto& c : px)
-            c = 0xFFE02020u;
+        for (auto& c : px) c = 0xFFE02020u;
         BYTE zeros[2 * 6] = {};
         HCURSOR alpha = MakeCursor(4, 6, px, zeros, POINT{1, 2}, false);
         Check(Read(alpha, img) && img.w == 4 && img.h == 6 && img.hot.x == 1 && img.hot.y == 2 &&
@@ -534,8 +524,7 @@ static void CursorImageTests()
               "an alpha cursor reads back exactly");
         DestroyCursor(alpha);
 
-        for (auto& c : px)
-            c = 0;
+        for (auto& c : px) c = 0;
         HCURSOR empty = MakeCursor(4, 6, px, zeros, POINT{0, 0}, false);
         // alpha all zero + AND 0 + black = opaque black ("colour without alpha")
         Check(Read(empty, img) && img.at(0, 0) == 0xFF000000u, "a colour cursor without alpha is opaque");
@@ -550,10 +539,9 @@ static void CursorImageTests()
         // 16x16 monochrome with one inverting column: read as inverting; the
         // fallback outline (radius 2 at 200 %) pads it.
         BYTE mono[2 * 16 * 2];
-        memset(mono, 0xFF, 2 * 16);       // AND: all transparent ...
-        memset(mono + 2 * 16, 0, 2 * 16); // XOR: ...
-        for (int y = 4; y < 12; ++y)
-            mono[2 * 16 + y * 2] = 0x01; // ... except x = 7 inverting
+        memset(mono, 0xFF, 2 * 16);                               // AND: all transparent ...
+        memset(mono + 2 * 16, 0, 2 * 16);                         // XOR: ...
+        for (int y = 4; y < 12; ++y) mono[2 * 16 + y * 2] = 0x01; // ... except x = 7 inverting
         HCURSOR ibeam = MakeCursor(16, 16, nullptr, mono, POINT{7, 8}, true);
         Check(Read(ibeam, img) && img.w == 16 && img.h == 16 && img.inverts() && img.xr[6 * 16 + 7] &&
                   VisibleHeight(img) == 8,
@@ -617,13 +605,9 @@ static HWND MakeParent(bool rtl)
 }
 
 static void Key(HWND h, WPARAM vk)
-{
-    SendMessageW(h, WM_KEYDOWN, vk, 0);
-}
+{ SendMessageW(h, WM_KEYDOWN, vk, 0); }
 static int Pos(HWND s)
-{
-    return (int)SendMessageW(s, ui::SLM_GETPOS, 0, 0);
-}
+{ return (int)SendMessageW(s, ui::SLM_GETPOS, 0, 0); }
 
 static void ControlTests()
 {
@@ -1047,8 +1031,7 @@ static HWND FindOwnWindow(const wchar_t* cls)
     for (HWND h = FindWindowExW(nullptr, nullptr, cls, nullptr); h; h = FindWindowExW(nullptr, h, cls, nullptr)) {
         DWORD pid = 0;
         GetWindowThreadProcessId(h, &pid);
-        if (pid == GetCurrentProcessId())
-            return h;
+        if (pid == GetCurrentProcessId()) return h;
     }
     return nullptr;
 }
@@ -1082,8 +1065,7 @@ static void CursorOverlayTests()
     GetCursorPos(&pt);
     HWND under = WindowFromPoint(pt);
     wchar_t rootCls[64] = L"";
-    if (under)
-        GetClassNameW(GetAncestor(under, GA_ROOT), rootCls, 64);
+    if (under) GetClassNameW(GetAncestor(under, GA_ROOT), rootCls, 64);
     if (!CursorOverlay::IsRdpInputWindow(under) && !CursorOverlay::IsAnyDeskClass(rootCls) &&
         !CursorOverlay::IsRailClass(rootCls))
         Check(!ov.visible(), "enabled but not over a session: hidden");
@@ -1104,8 +1086,7 @@ static void CursorOverlayTests()
 static LRESULT CALLBACK MenuOwnerProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     LRESULT r = 0;
-    if (PopupMenu::OwnerMessage(msg, wp, lp, r))
-        return r;
+    if (PopupMenu::OwnerMessage(msg, wp, lp, r)) return r;
     return DefWindowProcW(h, msg, wp, lp);
 }
 
@@ -1125,8 +1106,7 @@ static HWND OpenMenuWindow()
 {
     for (HWND h = FindWindowExW(nullptr, nullptr, L"#32768", nullptr); h;
          h = FindWindowExW(nullptr, h, L"#32768", nullptr))
-        if (IsWindowVisible(h) && GetWindowThreadProcessId(h, nullptr) == GetCurrentThreadId())
-            return h;
+        if (IsWindowVisible(h) && GetWindowThreadProcessId(h, nullptr) == GetCurrentThreadId()) return h;
     return nullptr;
 }
 
@@ -1139,8 +1119,7 @@ static bool g_inMenuRan = false;
 static void CALLBACK InMenuTimer(HWND, UINT, UINT_PTR id, DWORD)
 {
     HWND w = OpenMenuWindow();
-    if (!w)
-        return; // not shown yet: the next tick tries again
+    if (!w) return; // not shown yet: the next tick tries again
     KillTimer(nullptr, id);
     g_inMenuRan = true;
     g_inMenu(w, (HMENU)SendMessageW(w, MN_GETHMENU, 0, 0));
@@ -1189,8 +1168,7 @@ static WORD MenuChar(HMENU hm, wchar_t ch, WORD* pos = nullptr)
 {
     LRESULT r = 0;
     PopupMenu::OwnerMessage(WM_MENUCHAR, MAKEWPARAM(ch, MF_POPUP), (LPARAM)hm, r);
-    if (pos)
-        *pos = LOWORD(r);
+    if (pos) *pos = LOWORD(r);
     return HIWORD(r);
 }
 
@@ -1294,8 +1272,7 @@ static void PopupMenuTests()
             Check(g_inMenuRan && painted, "the classic menu opens and paints");
             Check(cmd == 0, "the classic menu returns no command when dismissed");
         }
-        if (probe)
-            CloseThemeData(probe);
+        if (probe) CloseThemeData(probe);
         DestroyWindow(classic);
     }
 
@@ -1319,10 +1296,8 @@ static bool PumpUntilCloaked(HWND h, int want, DWORD ms)
             TranslateMessage(&m);
             DispatchMessageW(&m);
         }
-        if (Cloaked(h) == want)
-            return true;
-        if (GetTickCount() - start > ms)
-            return Cloaked(h) == want;
+        if (Cloaked(h) == want) return true;
+        if (GetTickCount() - start > ms) return Cloaked(h) == want;
         Sleep(10);
     }
 }
@@ -1388,8 +1363,7 @@ static void HookDllTests()
         FreeLibrary(dll);
     }
 
-    if (h)
-        DestroyWindow(h);
+    if (h) DestroyWindow(h);
 }
 
 static void ProcessUtilTests()
@@ -1457,8 +1431,7 @@ static void ProcessUtilTests()
          "the version folder must hold the exe itself"},
         {L"", L"?", "no path is the unknown program"},
     };
-    for (const auto& c : cases)
-        Check(proc::ProgramKeyFromPath(c.path) == c.key, c.what);
+    for (const auto& c : cases) Check(proc::ProgramKeyFromPath(c.path) == c.key, c.what);
 
     // For every Store app running right now, the key Windows' package identity
     // gives must equal the one read from its path, which is what old opt-outs
@@ -1469,11 +1442,9 @@ static void ProcessUtilTests()
         PROCESSENTRY32W e{sizeof(e)};
         for (BOOL ok = Process32FirstW(snap, &e); ok; ok = Process32NextW(snap, &e)) {
             proc::ResolveHostExe(e.th32ProcessID, exeName, exePath, &program);
-            if (exePath.find(L"\\WindowsApps\\") == std::wstring::npos)
-                continue;
+            if (exePath.find(L"\\WindowsApps\\") == std::wstring::npos) continue;
             ++packaged;
-            if (program == proc::ProgramKeyFromPath(exePath))
-                ++agree;
+            if (program == proc::ProgramKeyFromPath(exePath)) ++agree;
         }
         CloseHandle(snap);
     }
@@ -1485,10 +1456,8 @@ static void ProcessUtilTests()
     Check(!proc::IsWow64(GetCurrentProcessId()), "the x64 test process is not WOW64");
     Check(!proc::IsWow64(0xFFFFFFFCu), "IsWow64 is false for an unknown pid");
 
-    if (named)
-        DestroyWindow(named);
-    if (blank)
-        DestroyWindow(blank);
+    if (named) DestroyWindow(named);
+    if (blank) DestroyWindow(blank);
 }
 
 // A thread with a message queue that exits when its event is signalled, so a
@@ -1500,10 +1469,8 @@ static DWORD WINAPI ProbeThread(LPVOID param)
     PeekMessageW(&m, nullptr, 0, 0, PM_NOREMOVE); // force the queue into existence
     for (;;) {
         DWORD w = MsgWaitForMultipleObjects(1, &stop, FALSE, INFINITE, QS_ALLINPUT);
-        if (w == WAIT_OBJECT_0)
-            break;
-        while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
-        }
+        if (w == WAIT_OBJECT_0) break;
+        while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {}
     }
     return 0;
 }
@@ -1573,8 +1540,7 @@ static void HookInjectorTests()
 
         SetEvent(stop);
         Check(WaitForSingleObject(probe, 5000) == WAIT_OBJECT_0, "probe thread exits");
-        for (int i = 0; i < 100 && proc::HelperRunning(); ++i)
-            Sleep(50);
+        for (int i = 0; i < 100 && proc::HelperRunning(); ++i) Sleep(50);
 
         // The entry is stale now. The helper went with its thread, which is no
         // failure to report; and the dead thread is refused rather than hooked.
@@ -1596,8 +1562,7 @@ static void HookInjectorTests()
                   "hook DLL moved aside")) {
             Check(inj.ensure(self, GetCurrentProcessId(), nullptr) == HookInjector::Inject::Pending,
                   "a helper starts although its DLL is gone");
-            for (int i = 0; i < 100 && proc::HelperRunning(); ++i)
-                Sleep(50);
+            for (int i = 0; i < 100 && proc::HelperRunning(); ++i) Sleep(50);
             Check(!proc::HelperRunning(), "the helper dies without its DLL");
             std::vector<DWORD> died = inj.pruneDead();
             Check(died.size() == 1 && died[0] == GetCurrentProcessId(),

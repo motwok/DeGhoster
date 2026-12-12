@@ -31,10 +31,8 @@ bool IsOsDark()
     wchar_t forced[16];
     DWORD fn = GetEnvironmentVariableW(L"DEGHOSTER_FORCE_THEME", forced, 16);
     if (fn > 0 && fn < 16) {
-        if (lstrcmpiW(forced, L"light") == 0)
-            return false;
-        if (lstrcmpiW(forced, L"dark") == 0)
-            return true;
+        if (lstrcmpiW(forced, L"light") == 0) return false;
+        if (lstrcmpiW(forced, L"dark") == 0) return true;
     }
 
     HKEY k;

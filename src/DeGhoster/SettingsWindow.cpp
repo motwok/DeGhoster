@@ -36,24 +36,18 @@ constexpr DWORD kStyle = WS_CAPTION | WS_SYSMENU;
 constexpr DWORD kExStyleBase = WS_EX_DLGMODALFRAME;
 
 UINT TextFlags()
-{
-    return DT_NOPREFIX | (loc::isRtl() ? DT_RTLREADING : 0);
-}
+{ return DT_NOPREFIX | (loc::isRtl() ? DT_RTLREADING : 0); }
 } // namespace
 
 HWND SettingsWindow::s_active = nullptr;
 
 HWND SettingsWindow::ActiveHandle()
-{
-    return s_active;
-}
+{ return s_active; }
 
 void SettingsWindow::Sync()
 {
-    if (!s_active)
-        return;
-    if (auto* self = (SettingsWindow*)GetWindowLongPtrW(s_active, GWLP_USERDATA))
-        self->sync();
+    if (!s_active) return;
+    if (auto* self = (SettingsWindow*)GetWindowLongPtrW(s_active, GWLP_USERDATA)) self->sync();
 }
 
 void SettingsWindow::Show(HINSTANCE inst, HWND owner, const Theme& theme, UINT dpi, Settings& settings)
@@ -98,14 +92,10 @@ void SettingsWindow::Show(HINSTANCE inst, HWND owner, const Theme& theme, UINT d
         area = o;
     int x = area.left + ((area.right - area.left) - ww) / 2;
     int y = area.top + ((area.bottom - area.top) - wh) / 2;
-    if (x + ww > mi.rcWork.right)
-        x = mi.rcWork.right - ww;
-    if (y + wh > mi.rcWork.bottom)
-        y = mi.rcWork.bottom - wh;
-    if (x < mi.rcWork.left)
-        x = mi.rcWork.left;
-    if (y < mi.rcWork.top)
-        y = mi.rcWork.top;
+    if (x + ww > mi.rcWork.right) x = mi.rcWork.right - ww;
+    if (y + wh > mi.rcWork.bottom) y = mi.rcWork.bottom - wh;
+    if (x < mi.rcWork.left) x = mi.rcWork.left;
+    if (y < mi.rcWork.top) y = mi.rcWork.top;
 
     DWORD ex = kExStyleBase | (loc::isRtl() ? WS_EX_LAYOUTRTL : 0);
     HWND h = CreateWindowExW(ex, kClass, loc::t(IDS_SETTINGS_TITLE), kStyle, x, y, ww, wh, owner, nullptr, inst, self);
@@ -133,8 +123,7 @@ LRESULT CALLBACK SettingsWindow::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     } else {
         self = (SettingsWindow*)GetWindowLongPtrW(h, GWLP_USERDATA);
     }
-    if (!self)
-        return DefWindowProcW(h, msg, wp, lp);
+    if (!self) return DefWindowProcW(h, msg, wp, lp);
 
     if (msg == WM_NCDESTROY) {
         LRESULT r = self->handle(msg, wp, lp);
@@ -148,10 +137,8 @@ LRESULT CALLBACK SettingsWindow::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 
 void SettingsWindow::applyDpiAssets()
 {
-    if (uiFont_)
-        DeleteObject(uiFont_);
-    if (titleFont_)
-        DeleteObject(titleFont_);
+    if (uiFont_) DeleteObject(uiFont_);
+    if (titleFont_) DeleteObject(titleFont_);
     uiFont_ =
         CreateFontW(-MulDiv(9, dpi_, 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                     CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
@@ -159,18 +146,15 @@ void SettingsWindow::applyDpiAssets()
                              OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE,
                              L"Segoe UI");
     for (HWND c : {auto_, zoom_, close_})
-        if (c)
-            SendMessageW(c, WM_SETFONT, (WPARAM)uiFont_, TRUE);
+        if (c) SendMessageW(c, WM_SETFONT, (WPARAM)uiFont_, TRUE);
 }
 
 void SettingsWindow::applyTheme()
 {
-    if (brush_)
-        DeleteObject(brush_);
+    if (brush_) DeleteObject(brush_);
     brush_ = CreateSolidBrush(theme_.back);
     for (HWND c : {auto_, zoom_})
-        if (c)
-            SendMessageW(c, ui::CTL_SETTHEME, 0, (LPARAM)&theme_);
+        if (c) SendMessageW(c, ui::CTL_SETTHEME, 0, (LPARAM)&theme_);
     if (hwnd_) {
         ApplyDarkTitleBar(hwnd_, theme_.dark);
         InvalidateRect(hwnd_, nullptr, TRUE);
@@ -228,8 +212,7 @@ SIZE SettingsWindow::measure()
 void SettingsWindow::layout()
 {
     auto move = [](HWND c, const RECT& r) {
-        if (c)
-            MoveWindow(c, r.left, r.top, r.right - r.left, r.bottom - r.top, TRUE);
+        if (c) MoveWindow(c, r.left, r.top, r.right - r.left, r.bottom - r.top, TRUE);
     };
     move(auto_, rcAuto_);
     move(zoom_, rcZoom_);
@@ -266,8 +249,7 @@ void SettingsWindow::sync()
     HWND focus = GetFocus();
     EnableWindow(auto_, global);
     EnableWindow(zoom_, global && !automatic);
-    if (focus && !IsWindowEnabled(focus))
-        SetFocus(close_);
+    if (focus && !IsWindowEnabled(focus)) SetFocus(close_);
     InvalidateRect(hwnd_, &rcZoomLabel_, TRUE);
 }
 
@@ -319,9 +301,7 @@ void SettingsWindow::drawCloseButton(const DRAWITEMSTRUCT* d)
 LRESULT SettingsWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
-    case WM_CREATE:
-        createControls();
-        return 0;
+    case WM_CREATE: createControls(); return 0;
 
     case WM_DPICHANGED: {
         // Per-monitor v2: fonts, control sizes and the window itself follow the
@@ -362,8 +342,7 @@ LRESULT SettingsWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
     }
     case WM_DRAWITEM: {
         auto* d = (DRAWITEMSTRUCT*)lp;
-        if (d->CtlID == IDC_CLOSE)
-            drawCloseButton(d);
+        if (d->CtlID == IDC_CLOSE) drawCloseButton(d);
         return TRUE;
     }
 
@@ -389,9 +368,7 @@ LRESULT SettingsWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         }
         return 0;
 
-    case WM_CLOSE:
-        DestroyWindow(hwnd_);
-        return 0;
+    case WM_CLOSE: DestroyWindow(hwnd_); return 0;
     case WM_DESTROY:
         if (brush_) {
             DeleteObject(brush_);

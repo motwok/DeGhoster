@@ -19,6 +19,4 @@
 #include <windows.h>
 
 inline int Scale(UINT dpi, int px)
-{
-    return MulDiv(px, dpi, 96);
-}
+{ return MulDiv(px, dpi, 96); }

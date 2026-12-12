@@ -48,8 +48,7 @@ void init()
 const wchar_t* t(UINT id)
 {
     auto it = g_cache.find(id);
-    if (it != g_cache.end())
-        return it->second.c_str();
+    if (it != g_cache.end()) return it->second.c_str();
     wchar_t buf[512];
     int n = LoadStringW(GetModuleHandleW(nullptr), id, buf, ARRAYSIZE(buf));
     return g_cache.emplace(id, std::wstring(buf, n)).first->second.c_str();
