@@ -69,6 +69,10 @@ jobs:
         shell: pwsh
         run: dotnet test tests/DeGhoster.Tests/DeGhoster.Tests.csproj -c Release --nologo --filter "Category!=InteractiveInput"
 
+      - name: MSI smoke test (install, start, quit, uninstall)
+        shell: pwsh
+        run: ./tests/smoke-msi.ps1
+
       - name: Read version
         id: ver
         shell: pwsh
