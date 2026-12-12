@@ -1,0 +1,33 @@
+name: Dependabot auto-merge
+
+# Merges done with GITHUB_TOKEN start no workflow, so the master workflows are
+# started here right after merging.
+on:
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge green Dependabot PRs, then run the master workflows
+        run: |
+          merged=0
+          for pr in $(gh pr list --repo "$REPO" --author 'app/dependabot' --state open \
+              --json number,mergeStateStatus --jq '.[] | select(.mergeStateStatus == "CLEAN") | .number'); do
+            gh pr merge --repo "$REPO" --squash --delete-branch "$pr" && merged=1
+          done
+          if [ "$merged" = 1 ]; then
+            for wf in build.yml release-drafter.yml; do
+              gh workflow run "$wf" --repo "$REPO" --ref master
+            done
+          fi
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

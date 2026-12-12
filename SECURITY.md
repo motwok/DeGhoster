@@ -53,9 +53,7 @@ DeGhoster deliberately does two things that can look alarming but are by design:
 - it **registers a per-user autostart** entry (`HKCU\...\Run`), never a machine-wide
   one.
 
-These documented behaviors are **not** vulnerabilities on their own (see
-[docs/Architecture.md](docs/Architecture.md) and the
-[ADRs](docs/adr/README.md)). Genuine security issues include, for example: execution
+These documented behaviors are **not** vulnerabilities on their own. Genuine security issues include, for example: execution
 of untrusted or attacker-controlled code, privilege escalation, tampering that lets a
 third party abuse the injection or autostart mechanism, or a bypass of the ghost-window
 safety checks that causes DeGhoster to act on legitimate windows.

@@ -13,7 +13,7 @@ namespace DeGhoster.Tests;
 // window of AnyDesk's session class that sets its own cursors. The cursor-driven
 // tests move the real mouse cursor, so they are in the InteractiveInput category:
 // the build server has no visible cursor and filters them out, and
-// tests\coverage.ps1 runs them locally and commits their coverage for the combined
+// tools\coverage.ps1 runs them locally and commits their coverage for the combined
 // report. Anywhere else without a visible cursor they are skipped.
 [Trait("Category", "Integration")]
 public class CursorOverlayTests
@@ -541,7 +541,7 @@ public class CursorOverlayTests
                     "the overlay did not follow onto the second session window");
     }
 
-    // The number in the status window's title, "DeGhoster — N Ghosts".
+    // The number in the status window's title, "DeGhoster \u2014 N Ghosts".
     private static int Count(IntPtr host)
     {
         var sb = new StringBuilder(256);
@@ -650,7 +650,10 @@ public class CursorOverlayTests
         IntPtr settings = WaitFor(() => FindWindow(SettingsClass, null), TimeSpan.FromSeconds(5));
         Assert.True(settings != IntPtr.Zero, "the settings window did not open");
         Assert.True(Rect(settings).right - Rect(settings).left > 200, "the settings window has no size");
-        IntPtr zoom = GetDlgItem(settings, IDC_CURSOR_ZOOM);
+        // FindWindow can see the window while it still creates its controls.
+        IntPtr zoom = IntPtr.Zero;
+        Assert.True(WaitUntil(() => (zoom = GetDlgItem(settings, IDC_CURSOR_ZOOM)) != IntPtr.Zero && IsWindowEnabled(zoom),
+                              TimeSpan.FromSeconds(5)), "the zoom slider did not appear");
         SendMessage(zoom, WM_KEYDOWN, (IntPtr)VK_END, IntPtr.Zero);
         Assert.Equal(600, ReadDword("CursorOverlayZoom"));
         PostMessage(settings, WM_COMMAND, (IntPtr)IDCANCEL, IntPtr.Zero);

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 project(DeGhoster LANGUAGES CXX)
 
 # Emit PDBs for every configuration: required by OpenCppCoverage (see
-# tests/coverage.ps1 / .github/workflows/coverage.yml) and useful for crash
+# tools/coverage.ps1 / .github/workflows/build.yml) and useful for crash
 # diagnostics. Release stays optimized - /DEBUG only adds symbols, and
 # /OPT:REF,/OPT:ICF undo the linker's default de-optimization under /DEBUG.
 # PDBs are not shipped (the ZIP/MSI copy an explicit file list).
@@ -45,10 +45,10 @@ endif()
 # GhostSim is bitness-agnostic; build it in whichever configure is running so
 # both GhostSim64.exe (x64) and GhostSim32.exe (x86) end up in build/.
 if(DEGHOSTER_BUILD_TESTS)
-  add_subdirectory(tests/GhostSim)
-  add_subdirectory(tests/CursorSim)
-  add_subdirectory(tests/FailingHelper)
+  add_subdirectory(tests/simulators/GhostSim)
+  add_subdirectory(tests/simulators/CursorSim)
+  add_subdirectory(tests/simulators/FailingHelper)
   if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)   # native unit tests: x64 configure only
-    add_subdirectory(tests/UnitTests)
+    add_subdirectory(tests/unit)
   endif()
 endif()

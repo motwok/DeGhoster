@@ -67,7 +67,7 @@ Write-Host "==> Running integration tests under OpenCppCoverage..." -ForegroundC
     --modules "$repo\build" `
     --cover_children --quiet `
     --export_type "binary:$out\integration.cov" `
-    -- dotnet test "$repo\tests\DeGhoster.Tests\DeGhoster.Tests.csproj" -c Release --nologo --disable-build-servers --filter "Category!=InteractiveInput"
+    -- dotnet test "$repo\tests\integration\DeGhoster.Tests.csproj" -c Release --nologo --disable-build-servers --filter "Category!=InteractiveInput"
 
 Write-Host "==> Running the interactive tests (the build server skips them) under OpenCppCoverage..." -ForegroundColor Cyan
 & $occ `
@@ -76,7 +76,7 @@ Write-Host "==> Running the interactive tests (the build server skips them) unde
     --cover_children --quiet `
     --export_type "binary:$out\interactive.cov" `
     --export_type "cobertura:$out\interactive.cobertura.xml" `
-    -- dotnet test "$repo\tests\DeGhoster.Tests\DeGhoster.Tests.csproj" -c Release --nologo --disable-build-servers --filter "Category=InteractiveInput"
+    -- dotnet test "$repo\tests\integration\DeGhoster.Tests.csproj" -c Release --nologo --disable-build-servers --filter "Category=InteractiveInput"
 
 Write-Host "==> Merging..." -ForegroundColor Cyan
 # What the build server measures ...
@@ -95,8 +95,8 @@ Write-Host "==> Merging..." -ForegroundColor Cyan
 # Commit these two files: the build server merges them into its combined report.
 Write-Host "==> Storing the interactive tests' coverage in tests\coverage-data..." -ForegroundColor Cyan
 & (Join-Path $PSScriptRoot 'coverage-normalize.ps1') -In "$out\interactive.cobertura.xml" `
-    -Out "$PSScriptRoot\coverage-data\local.cobertura.xml" `
-    -Fingerprint "$PSScriptRoot\coverage-data\local.fingerprint.json" -CoveredOnly
+    -Out "$repo\tests\coverage-data\local.cobertura.xml" `
+    -Fingerprint "$repo\tests\coverage-data\local.fingerprint.json" -CoveredOnly
 
 & (Join-Path $PSScriptRoot 'coverage-report.ps1') -Ci "$out\coverage.cobertura.xml" -OutDir $out
 Write-Host "Reports: $out\report-ci\index.html (build server) and $out\report-combined\index.html (all)" -ForegroundColor Green

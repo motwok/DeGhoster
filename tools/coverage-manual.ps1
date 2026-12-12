@@ -69,7 +69,7 @@ $env:DEGHOSTER_SETTINGS_ROOT = $settingsRoot
 
 Write-Host "==> Starting guided coverage session (follow the on-screen steps)..." -ForegroundColor Cyan
 Write-Host "    Settings for this run: HKCU\$settingsRoot (your own settings stay untouched)"
-$driverArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$repo\tests\manual-driver.ps1")
+$driverArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$repo\tools\manual-driver.ps1")
 if ($DpiOnly) { $driverArgs += '-DpiOnly' }
 try {
     & $occ `
@@ -88,8 +88,8 @@ try {
 # Commit these two files: the build server merges them into its combined report.
 Write-Host "==> Storing the manual run's coverage in tests\coverage-data..." -ForegroundColor Cyan
 & (Join-Path $PSScriptRoot 'coverage-normalize.ps1') -In "$out\manual.cobertura.xml" `
-    -Out "$PSScriptRoot\coverage-data\manual.cobertura.xml" `
-    -Fingerprint "$PSScriptRoot\coverage-data\manual.fingerprint.json" -CoveredOnly
+    -Out "$repo\tests\coverage-data\manual.cobertura.xml" `
+    -Fingerprint "$repo\tests\coverage-data\manual.fingerprint.json" -CoveredOnly
 if (Test-Path "$out\coverage.cobertura.xml") {
     & (Join-Path $PSScriptRoot 'coverage-report.ps1') -Ci "$out\coverage.cobertura.xml" -OutDir $out
 }
@@ -104,6 +104,6 @@ if (Test-Path $auto) {
         --export_type "html:$out\merged-html"
     Write-Host "Merged report: $out\merged-html\index.html" -ForegroundColor Green
 } else {
-    Write-Host "No coverage\auto.cov found - run tests\coverage.ps1 first to get a merged total." -ForegroundColor Yellow
+    Write-Host "No coverage\auto.cov found - run tools\coverage.ps1 first to get a merged total." -ForegroundColor Yellow
     Write-Host "Manual-only report: $out\manual-html\index.html" -ForegroundColor Green
 }
