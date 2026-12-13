@@ -1,0 +1,14 @@
+{
+  "name": "deghoster",
+  "version-string": "0.0.0",
+  "builtin-baseline": "9eec002df1cd109f8f104cd966a763daf9751489",
+  "dependencies": [],
+  "features": {
+    "tests": {
+      "description": "Unit and integration tests (the shipped programs have no dependencies)",
+      "dependencies": [
+        "gtest"
+      ]
+    }
+  }
+}

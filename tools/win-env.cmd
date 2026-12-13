@@ -18,6 +18,7 @@ if /i "%~1"=="x64" (
     exit /b 2
 )
 call "%VSDIR%\VC\Auxiliary\Build\%VCVARS%" >nul 2>&1 || exit /b 1
+if not defined VCPKG_ROOT set "VCPKG_ROOT=%VSDIR%\VC\vcpkg"
 rem The command is everything after the bitness.
 set "ARGS=%*"
 call set "REST=%%ARGS:*%~1 =%%"

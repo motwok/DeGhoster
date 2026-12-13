@@ -31,4 +31,6 @@ set(DGV_MMP "${DGV_MAJOR}.${DGV_MINOR}.${DGV_PATCH}")
 message(STATUS "DeGhoster version: ${DEGHOSTER_VERSION}")
 
 # The version header of every binary's VERSIONINFO resource (src/version.rc).
-configure_file("${CMAKE_SOURCE_DIR}/src/Version.h.in" "${CMAKE_SOURCE_DIR}/src/Version.h" @ONLY)
+# Generated into the build tree; deghoster_target_settings() puts the folder on the include path.
+set(DEGHOSTER_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
+configure_file("${CMAKE_SOURCE_DIR}/cmake/Version.h.in" "${DEGHOSTER_GENERATED_DIR}/Version.h" @ONLY)
