@@ -10,9 +10,9 @@ updates:
     labels: [dependencies]
     commit-message:
       prefix: "chore(actions)"
-  # The NuGet packages of the integration tests.
-  - package-ecosystem: nuget
-    directory: /tests/integration
+  # GoogleTest from vcpkg.json.
+  - package-ecosystem: vcpkg
+    directory: /
     schedule:
       interval: daily
     cooldown:

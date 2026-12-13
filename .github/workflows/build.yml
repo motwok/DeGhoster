@@ -25,9 +25,9 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install -q "clang-format==22.1.3"
           git ls-files '*.cpp' '*.h' | xargs "$RUNNER_TEMP/venv/bin/clang-format" --dry-run --Werror
 
-  # The debug build (with the test entry points) under OpenCppCoverage: unit and
-  # integration tests, x64 and x86. The tests that need a visible mouse cursor run
-  # in the local run instead (tests/coverage-data, see docs/Build.md).
+  # The coverage build (debug, with the test entry points) under OpenCppCoverage: unit and
+  # integration tests, x64 and x86. The tests that need a visible mouse cursor run in the
+  # test VM instead (tests/coverage-data, see docs/Build.md).
   tests:
     name: Tests (Windows x64/x86)
     runs-on: windows-latest
@@ -46,7 +46,7 @@ jobs:
           name: coverage-windows
           path: build/coverage-windows.xml
 
-  # This run's coverage merged with the committed local and manual runs, line by
+  # This run's coverage merged with the committed test VM run, line by
   # line: below 100 % the job fails and lists every line not covered.
   coverage:
     name: Coverage
@@ -72,22 +72,22 @@ jobs:
           name: coverage-report
           path: coverage-merged.xml
 
-  # A PR that changes code under src/ can only merge once the unattended "manual" run
-  # (tools/coverage-manual.ps1) has been done on exactly that code and its result
+  # A PR that changes code under src/ can only merge once the test VM run
+  # (tools/coverage-vm.ps1) has been done on exactly that code and its result
   # committed: the job compares the committed fingerprint of the run with src/.
   # Changes to comments and formatting only do not count. Branch protection
   # requires this job and an up-to-date branch, so the code checked here - the
   # merge of the PR into master - is the code that lands.
-  manual-test:
-    name: Manual test is current
+  vm-test:
+    name: VM test is current
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Compare the manual run with the code
-        run: python3 tools/check_manual_coverage.py --base "${{ github.event.pull_request.base.sha }}"
+      - name: Compare the VM run with the code
+        run: python3 tools/check_vm_coverage.py --base "${{ github.event.pull_request.base.sha }}"
 
   version:
     name: Version
@@ -111,7 +111,7 @@ jobs:
           tip=$(git ls-remote origin refs/heads/master | cut -f1)
           if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF" = refs/heads/master ] && [ "$tip" = "$GITHUB_SHA" ]; then
             last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
-            if [ -z "$last" ] || ! git diff --quiet "$last" HEAD -- src packaging CMakeLists.txt CMakePresets.json cmake dotnet-tools.json assets LICENSE NOTICE; then
+            if [ -z "$last" ] || ! git diff --quiet "$last" HEAD -- src packaging CMakeLists.txt CMakePresets.json cmake vcpkg.json dotnet-tools.json assets LICENSE NOTICE; then
               release=true
             fi
           fi

@@ -1,6 +1,6 @@
 # Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 name: Build tools
-description: .NET for the integration tests and the WiX tool, optionally OpenCppCoverage.
+description: vcpkg for the CMake presets, optionally OpenCppCoverage. The runner's .NET SDK runs the WiX tool.
 
 inputs:
   coverage:
@@ -10,10 +10,15 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Set up .NET
-      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-      with:
-        dotnet-version: '8.0.x'
+    - name: vcpkg
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP vcpkg
+        git clone -q --filter=blob:none https://github.com/microsoft/vcpkg $root
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        & "$root\bootstrap-vcpkg.bat" -disableMetrics
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        "VCPKG_ROOT=$root" >> $env:GITHUB_ENV
 
     - name: Install OpenCppCoverage
       if: inputs.coverage == 'true'

@@ -25,7 +25,7 @@ CMakeLists.txt text
 *.json      text
 
 # UTF-16 LE file consumed by muirct: must NOT be normalized by git.
-src/DeGhoster/rcconfig.xml -text
+src/apps/deghoster/rcconfig.xml -text
 
 # Binary assets (never touch line endings / diff as text).
 *.ico   binary

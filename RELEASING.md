@@ -4,7 +4,7 @@ DeGhoster is released as a ZIP and an MSI attached to a GitHub release, with
 [Semantic Versioning](https://semver.org) (0.x before 1.0), plus `SHA256SUMS` over both.
 
 **Every merge into `master` that changes the product is a release**, that is changes to `src/`,
-`packaging/`, `assets/`, the CMake files, `dotnet-tools.json`, `LICENSE` or `NOTICE`. Merges that only
+`packaging/`, `assets/`, the CMake files, `vcpkg.json`, `dotnet-tools.json`, `LICENSE` or `NOTICE`. Merges that only
 touch documentation, tests or CI build nothing new; they are listed in the next real release. There is no
 manual release step: merging a pull request is the approval.
 
