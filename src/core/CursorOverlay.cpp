@@ -167,6 +167,8 @@ void CursorOverlay::destroy()
     }
     xorPx_ = nullptr;
     xorSize_ = {};
+    xorArea_ = {};
+    xorRect_ = {};
     canInvert_ = false;
     if (s_instance == this)
         s_instance = nullptr;
@@ -419,7 +421,7 @@ void CursorOverlay::paintXor(POINT cur)
         return;
     const cursorimg::Image& img = shown_;
     if (!img.inverts()) {
-        ShowWindow(xorWnd_, SW_HIDE);
+        hideXor();
         return;
     }
 
@@ -436,7 +438,7 @@ void CursorOverlay::paintXor(POINT cur)
         void* bits = nullptr;
         HBITMAP bmp = sys::CreateDIBSection(xorDc_, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
         if (!bmp) {
-            ShowWindow(xorWnd_, SW_HIDE);
+            hideXor();
             return;
         }
         SelectObject(xorDc_, bmp); // deselects the previous one, which can go now
@@ -454,14 +456,49 @@ void CursorOverlay::paintXor(POINT cur)
     GdiFlush();
     cursorimg::XorLayer(img, xorPx_, xorPx_, kKey);
 
-    // Above the overlay, at its place; the picture goes in right after the move.
-    SetWindowPos(xorWnd_, HWND_TOPMOST, dst.x, dst.y, img.w, img.h,
-                 SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOCOPYBITS | SWP_NOREDRAW | SWP_SHOWWINDOW);
+    // The window covers the whole virtual screen and never moves with the cursor:
+    // only the part where the picture was and the part where it is now are
+    // repainted. A window moved many times a second could leave a stale black
+    // copy of itself on screen (seen over Remote Desktop with fast mouse moves).
+    const RECT area{GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN),
+                    GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN),
+                    GetSystemMetrics(SM_YVIRTUALSCREEN) + GetSystemMetrics(SM_CYVIRTUALSCREEN)};
+    const RECT now{dst.x - area.left, dst.y - area.top, dst.x - area.left + img.w, dst.y - area.top + img.h};
+    if (!EqualRect(&area, &xorArea_)) {
+        // Shown anew, or the screens changed: placed fully transparent, filled
+        // with the key colour and the picture, and only then made visible, so
+        // stale or uninitialised content is never seen.
+        SetLayeredWindowAttributes(xorWnd_, kKey, 0, LWA_COLORKEY | LWA_ALPHA);
+        SetWindowPos(xorWnd_, HWND_TOPMOST, area.left, area.top, area.right - area.left, area.bottom - area.top,
+                     SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
+        xorArea_ = area;
+        xorRect_ = now;
+        RedrawWindow(xorWnd_, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+        SetLayeredWindowAttributes(xorWnd_, kKey, 255, LWA_COLORKEY | LWA_ALPHA);
+        return;
+    }
     if (HDC dc = GetDC(xorWnd_)) {
-        BitBlt(dc, 0, 0, img.w, img.h, xorDc_, 0, 0, SRCCOPY);
+        // Where the picture was and is no longer: the key colour.
+        ExcludeClipRect(dc, now.left, now.top, now.right, now.bottom);
+        if (HBRUSH key = CreateSolidBrush(kKey)) {
+            FillRect(dc, &xorRect_, key);
+            DeleteObject(key);
+        }
+        SelectClipRgn(dc, nullptr);
+        BitBlt(dc, now.left, now.top, img.w, img.h, xorDc_, 0, 0, SRCCOPY);
         ReleaseDC(xorWnd_, dc);
     }
-    ValidateRect(xorWnd_, nullptr);
+    xorRect_ = now;
+}
+
+// Hides the XOR window; the next showing fills it anew.
+void CursorOverlay::hideXor()
+{
+    if (!xorWnd_)
+        return;
+    ShowWindow(xorWnd_, SW_HIDE);
+    xorArea_ = {};
+    xorRect_ = {};
 }
 
 void CursorOverlay::place(POINT pt)
@@ -495,8 +532,7 @@ void CursorOverlay::hide()
     visible_ = false;
     if (wnd_)
         KillTimer(wnd_, kRefreshTimer);
-    if (xorWnd_)
-        ShowWindow(xorWnd_, SW_HIDE);
+    hideXor();
     // Forget what the window holds: AnyDesk can destroy a cursor and get the same
     // handle value back for its next shape, so after a hide (a failed read among
     // them) an unchanged handle must not re-show the old picture unread.
@@ -530,10 +566,17 @@ LRESULT CALLBACK CursorOverlay::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     if (msg == WM_MOUSEACTIVATE)
         return MA_NOACTIVATE;
     if (msg == WM_PAINT && s_instance && h == s_instance->xorWnd_) {
+        // The key colour everywhere, the picture where it is.
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(h, &ps);
-        if (s_instance->xorDc_)
-            BitBlt(dc, 0, 0, s_instance->xorSize_.cx, s_instance->xorSize_.cy, s_instance->xorDc_, 0, 0, SRCCOPY);
+        if (HBRUSH key = CreateSolidBrush(kKey)) {
+            FillRect(dc, &ps.rcPaint, key);
+            DeleteObject(key);
+        }
+        const RECT& r = s_instance->xorRect_;
+        if (s_instance->xorDc_ && !IsRectEmpty(&r))
+            BitBlt(dc, r.left, r.top, s_instance->xorSize_.cx, s_instance->xorSize_.cy, s_instance->xorDc_, 0, 0,
+                   SRCCOPY);
         EndPaint(h, &ps);
         return 0;
     }
