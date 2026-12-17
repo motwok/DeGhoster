@@ -94,6 +94,7 @@ private:
     bool render(HCURSOR cursor, UINT dpi, int zoom);
     bool paint(POINT cursorPos);
     void paintXor(POINT cursorPos);
+    void hideXor();
     int effectiveZoom(HWND root, UINT dpi); // fixed zoom, or the window's automatic one
     int TargetHeight(UINT dpi);             // local arrow height on screen, cached per DPI
     void place(POINT cursorPos);
@@ -130,6 +131,8 @@ private:
     HBITMAP xorBmp_ = nullptr;
     uint32_t* xorPx_ = nullptr;
     SIZE xorSize_{};
+    RECT xorArea_{}; // screen area the shown XOR window covers; empty while hidden
+    RECT xorRect_{}; // where in it the picture is
     bool canInvert_ = false;
     std::unordered_set<HCURSOR> systemCursors_;
 
