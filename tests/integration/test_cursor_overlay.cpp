@@ -76,6 +76,17 @@ RECT Rect(HWND h)
     return r;
 }
 
+// The whole virtual screen: the window for inverting pixels covers it and never
+// moves with the cursor (a window moved many times a second could leave stale
+// black copies of itself on screen).
+bool CoversVirtualScreen(HWND h)
+{
+    const RECT r = Rect(h);
+    return r.left == GetSystemMetrics(SM_XVIRTUALSCREEN) && r.top == GetSystemMetrics(SM_YVIRTUALSCREEN) &&
+           r.right - r.left == GetSystemMetrics(SM_CXVIRTUALSCREEN) &&
+           r.bottom - r.top == GetSystemMetrics(SM_CYVIRTUALSCREEN);
+}
+
 int Width(HWND h)
 {
     const RECT r = Rect(h);
@@ -464,16 +475,11 @@ void OverlayHandlesEveryCursorKind(const wchar_t* kind)
     } else {
         // 32x32 monochrome with inverting pixels: they really invert the screen,
         // so there is no outline and the canvas keeps its size. The inverting
-        // pixels are in a second window of the same size on top of it.
+        // pixels are in a second window over the whole screen.
         ASSERT_TRUE(RectIs(ov, c.x - 48, c.y - 48, 96, 96));
         HWND xorWnd = FindWindowW(kXorClass, nullptr);
-        ASSERT_TRUE(Until(
-            [&] {
-                return Visible(xorWnd) && Rect(xorWnd).left == Rect(ov).left && Rect(xorWnd).top == Rect(ov).top &&
-                       Rect(xorWnd).right == Rect(ov).right;
-            },
-            3000))
-            << "no inverting window over the overlay: " << Describe(xorWnd);
+        ASSERT_TRUE(Until([&] { return Visible(xorWnd) && CoversVirtualScreen(xorWnd); }, 3000))
+            << "no inverting window over the screen: " << Describe(xorWnd);
     }
 }
 
@@ -601,10 +607,18 @@ TEST(CursorOverlayInteractive, Inverting_pixels_get_a_window_left_out_of_screen_
     ASSERT_TRUE(Until([&] { return Visible(ov) && Visible(xorWnd); }, 3000))
         << "an inverting cursor did not show its inverting window";
 
-    // It follows the mouse, and a resting mouse keeps it (the refresh timer).
+    // It covers the whole screen and stays put while the mouse moves, also fast:
+    // only its picture follows. A resting mouse keeps it (the refresh timer).
+    ASSERT_TRUE(CoversVirtualScreen(xorWnd)) << Describe(xorWnd);
+    for (int i = 0; i < 40; i++) {
+        SetCursorPos(kSimX + kSimW + 30 + (i * 37) % 140, kSimY + 30 + (i * 53) % 140);
+        itest::SleepMs(5);
+        ASSERT_TRUE(CoversVirtualScreen(xorWnd)) << "the inverting window moved: " << Describe(xorWnd);
+    }
     run.MoveTo(kSimX + kSimW + 90, kSimY + 150);
-    ASSERT_TRUE(Until([&] { return Rect(xorWnd).left == Rect(ov).left && Rect(xorWnd).top == Rect(ov).top; }, 3000))
-        << "the inverting window did not follow the overlay";
+    ASSERT_TRUE(Until([&] { return Visible(xorWnd) && Rect(ov).left == kSimX + kSimW + 90 - 48; }, 3000))
+        << "the overlay did not follow the mouse: " << Describe(ov);
+    ASSERT_TRUE(CoversVirtualScreen(xorWnd)) << Describe(xorWnd);
     itest::SleepMs(300);
     ASSERT_TRUE(Visible(xorWnd)) << "the inverting window vanished under a resting mouse";
 
