@@ -9,7 +9,7 @@
 # (Settings -> Labels), or apply labels manually on each PR:
 #   feature, fix, docs, chore, breaking, skip-changelog
 #
-# Both halves of Release Drafter v7 read this one file: the autolabeler
+# Both halves of Release Drafter read this one file: the autolabeler
 # sub-action uses the `autolabeler` block, the root action uses everything else.
 #
 # Categories use the `when` condition form. The older `categories[*].labels`,
@@ -40,23 +40,24 @@ categories:
 
   # Next version, derived from the same labels (Semantic Versioning). A pull
   # request with no label at all falls through to version-resolver.default.
+  # No labels named major, minor or patch: Dependabot sets them for the version step of the dependency.
   - type: 'version-resolver'
     semver-increment: 'major'
     when:
-      labels: ['major', 'breaking']
+      labels: ['breaking']
   - type: 'version-resolver'
     semver-increment: 'minor'
     when:
-      labels: ['minor', 'feature', 'enhancement']
+      labels: ['feature', 'enhancement']
   - type: 'version-resolver'
     semver-increment: 'patch'
     when:
-      labels: ['patch', 'fix', 'bug', 'docs', 'documentation', 'chore', 'refactor', 'build', 'ci']
+      labels: ['fix', 'bug', 'docs', 'documentation', 'chore', 'refactor', 'build', 'ci']
 
 version-resolver:
   default: patch
 
-change-template: '- $TITLE (#$NUMBER)'
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE)'
 change-title-escapes: '\<*_&'   # keep titles from breaking Markdown/mentions
 
 template: |

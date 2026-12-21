@@ -10,7 +10,7 @@ Release notes are compiled **automatically** from merged pull requests by
 — see [RELEASING.md](RELEASING.md).
 
 Versioning follows [Semantic Versioning](https://semver.org). The next version is
-derived from PR labels: `breaking`/`major` → **major**, `feature`/`enhancement` →
+derived from PR labels: `breaking` → **major**, `feature`/`enhancement` →
 **minor**, otherwise **patch**. Add the `skip-changelog` label to omit a PR.
 
 ## Unreleased

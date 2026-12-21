@@ -49,11 +49,13 @@ The next version follows from the labels of the merged pull requests:
 
 | Labels | Version step |
 |---|---|
-| `breaking`, `major` | major |
+| `breaking` | major |
 | `feature`, `enhancement` | minor |
 | anything else (`fix`, `docs`, `chore`, `dependencies`, no label) | patch |
 
-Labels are set automatically from Conventional Commit titles (`feat:`, `fix:`, `docs:`, ...). Add the
+Labels are set automatically from Conventional Commit titles (`feat:`, `fix:`, `docs:`, ...).
+Pull requests from forks are the exception, because their token is read-only: set the label by hand
+before merging. Add the
 `skip-changelog` label to leave a PR out of the notes.
 
 ## Rollback
