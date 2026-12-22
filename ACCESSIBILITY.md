@@ -30,8 +30,8 @@ info. All of them work with the keyboard alone.
   copyright and the license line are only painted and cannot be read. The [README](README.md) has the
   tagline and the license.
 - **High contrast mode:** only the tray menu uses its colors; the windows keep the light or dark theme.
-- **Power button in the status window:** it shows its state only by color. The tray menu shows it as text, and a
-  screen reader reads it.
+- **Power button in the status window:** it shows its state only by color. The tray menu shows it as text, and
+  a screen reader reads it.
 - **Diagrams:** the documentation contains Mermaid diagrams, which screen readers may not read in a useful
   way. If the text around a diagram does not say the same, please report it.
 - **Language:** the documentation is in English only.
@@ -55,10 +55,11 @@ promised time for a fix.
 
 ## Tested environments
 
-Keyboard-only use of the three windows, the tray icon and the tray menu is tested on Windows 11. The
-same was done with the screen reader NVDA 2026.3.3 in English; what it said was checked in its log, not by
+Keyboard-only use of the three windows, the tray icon and the tray menu is tested on Windows 11. The same
+was done with the screen reader NVDA 2026.3.3 in English; what it said was checked in its log, not by
 someone who uses a screen reader every day. No test with Narrator, JAWS or a braille display has been done so
-far, and no conformance with a standard such as WCAG is claimed. Reports about what works and what does not are welcome.
+far, and no conformance with a standard such as WCAG is claimed. Reports about what
+works and what does not are welcome.
 
 ## Contributing
 
