@@ -65,6 +65,7 @@ private:
     void rebuildList();
     std::vector<std::pair<std::wstring, HWND>> sortedRows() const; // label + window, list order
     void updateStatus();
+    void nameStates(); // the switches as text, for screen readers
 
     void drawButton(const DRAWITEMSTRUCT*);
     LRESULT listCustomDraw(NMLVCUSTOMDRAW*);

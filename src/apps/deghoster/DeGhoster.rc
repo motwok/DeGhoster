@@ -27,6 +27,8 @@ IDI_APP ICON "..\\..\\..\\assets\\app.ico"
 1 24 "app.manifest"
 
 // en-US string table (fallback baked into the exe)
+// The catalog is UTF-8. Its own code_page pragma has no effect in an included file.
+#pragma code_page(65001)
 #include "strings_en.rc"
 
 // VERSIONINFO (resource type 16 -> stays in the language-neutral LN module;

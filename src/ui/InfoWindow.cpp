@@ -17,6 +17,7 @@
 
 #include "InfoWindow.h"
 #include "AppInfo.h"
+#include "Accessible.h"
 #include "HoverButton.h"
 #include "Loc.h"
 #include "ProcessUtil.h"
@@ -124,6 +125,8 @@ void InfoWindow::Show(HINSTANCE inst, HWND owner, const Theme& theme, UINT dpi)
     }
 
     ApplyDarkTitleBar(h, theme.dark);
+    ui::acc::Set(h, PROPID_ACC_ROLE, ROLE_SYSTEM_DIALOG); // its text is painted, no control
+    ui::acc::Set(h, PROPID_ACC_DESCRIPTION, loc::t(IDS_INFO_DESC));
     int corner = 2; // DWMWCP_ROUND (Win11; ignored on Win10)
     DwmSetWindowAttribute(h, DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(corner));
     SendMessageW(h, WM_CHANGEUISTATE, UIS_INITIALIZE, 0); // no focus frame when opened with the mouse
@@ -355,6 +358,7 @@ LRESULT InfoWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         DestroyWindow(hwnd_);
         return 0;
     case WM_DESTROY:
+        ui::acc::Clear(hwnd_);
         if (icon_)
             DestroyIcon(icon_);
         if (brush_)

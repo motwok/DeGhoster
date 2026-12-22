@@ -16,6 +16,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "Controls.h"
+#include "Accessible.h"
 #include "Gfx.h"
 
 #include <windowsx.h> // GET_X_LPARAM
@@ -38,6 +39,7 @@ struct State {
     int min = 0, max = 100, pos = 0; // slider
     int step = 1, page = 10;
     bool dragging = false;
+    long role = 0; // ROLE_SYSTEM_*
 };
 
 State* Get(HWND h)
@@ -98,6 +100,25 @@ bool ShowFocus(HWND h)
     return GetFocus() == h && !(SendMessageW(h, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS);
 }
 
+// Role, state and value for screen readers. Called whenever one of them changed;
+// the event makes the reader speak it.
+void Announce(HWND h, DWORD event)
+{
+    const State* s = Get(h);
+    long state = STATE_SYSTEM_FOCUSABLE;
+    if (GetFocus() == h)
+        state |= STATE_SYSTEM_FOCUSED;
+    if (!IsWindowEnabled(h))
+        state = STATE_SYSTEM_UNAVAILABLE;
+    if (s->checked)
+        state |= STATE_SYSTEM_CHECKED;
+    acc::Set(h, PROPID_ACC_ROLE, s->role);
+    acc::Set(h, PROPID_ACC_STATE, state);
+    if (s->role == ROLE_SYSTEM_SLIDER)
+        acc::Set(h, PROPID_ACC_VALUE, (std::to_wstring(s->pos) + L" %").c_str());
+    NotifyWinEvent(event, h, OBJID_CLIENT, CHILDID_SELF);
+}
+
 // Shared lifetime/theme/font/focus handling; returns true if handled.
 bool Common(HWND h, UINT msg, WPARAM wp, LPARAM lp, LRESULT& r)
 {
@@ -108,6 +129,7 @@ bool Common(HWND h, UINT msg, WPARAM wp, LPARAM lp, LRESULT& r)
         r = DefWindowProcW(h, msg, wp, lp);
         return true;
     case WM_NCDESTROY:
+        acc::Clear(h);
         delete s;
         SetWindowLongPtrW(h, GWLP_USERDATA, 0);
         r = DefWindowProcW(h, msg, wp, lp);
@@ -134,6 +156,7 @@ bool Common(HWND h, UINT msg, WPARAM wp, LPARAM lp, LRESULT& r)
     case WM_SETTEXT:
     case WM_UPDATEUISTATE:
         r = DefWindowProcW(h, msg, wp, lp);
+        Announce(h, EVENT_OBJECT_STATECHANGE);
         InvalidateRect(h, nullptr, TRUE);
         return true;
     case WM_ERASEBKGND:
@@ -188,12 +211,15 @@ void Flip(HWND h)
 {
     State* s = Get(h);
     s->checked = !s->checked;
+    Announce(h, EVENT_OBJECT_STATECHANGE);
     InvalidateRect(h, nullptr, TRUE);
     SendMessageW(GetParent(h), WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(h), BN_CLICKED), (LPARAM)h);
 }
 
 LRESULT CALLBACK ToggleProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
+    if (msg == WM_CREATE)
+        Get(h)->role = ROLE_SYSTEM_CHECKBUTTON;
     LRESULT r;
     if (Common(h, msg, wp, lp, r))
         return r;
@@ -213,6 +239,7 @@ LRESULT CALLBACK ToggleProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return s->checked ? BST_CHECKED : BST_UNCHECKED;
     case BM_SETCHECK:
         s->checked = wp == BST_CHECKED;
+        Announce(h, EVENT_OBJECT_STATECHANGE);
         InvalidateRect(h, nullptr, TRUE);
         return 0;
     case WM_GETDLGCODE:
@@ -281,6 +308,7 @@ void SetPosFromUser(HWND h, int v)
     if (v == s->pos)
         return;
     s->pos = v;
+    Announce(h, EVENT_OBJECT_VALUECHANGE);
     InvalidateRect(h, nullptr, TRUE);
     Notify(h);
 }
@@ -333,6 +361,8 @@ void PaintSlider(HWND h, HDC dc)
 
 LRESULT CALLBACK SliderProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
+    if (msg == WM_CREATE)
+        Get(h)->role = ROLE_SYSTEM_SLIDER;
     LRESULT r;
     if (Common(h, msg, wp, lp, r))
         return r;
@@ -360,6 +390,7 @@ LRESULT CALLBACK SliderProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case SLM_SETPOS:
         s->pos = std::clamp((int)wp, s->min, s->max);
+        Announce(h, EVENT_OBJECT_VALUECHANGE);
         InvalidateRect(h, nullptr, TRUE);
         return 0;
     case SLM_GETPOS:

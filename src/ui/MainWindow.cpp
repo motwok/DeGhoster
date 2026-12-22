@@ -245,6 +245,7 @@ bool MainWindow::create(HINSTANCE inst, bool startHidden)
 
     applyFont();
     settings_.load();
+    nameStates();
     addTray();
     applyTheme(); // before ShowWindow, so the first paint has real colours
     // Autostart (--taskbar) launches straight to the tray; the window is created
@@ -441,7 +442,29 @@ void MainWindow::rebuildList()
     sel = std::clamp(sel, 0, std::max(0, (int)rows.size() - 1));
     ListView_SetItemState(list_, sel, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
     ListView_EnsureVisible(list_, sel, FALSE);
+    nameStates();
     sizeListColumns(); // a new vertical scrollbar may have narrowed the client area
+}
+
+// The power button and the eyes show their state only as a picture. The button's
+// text and the text of the eye column are never drawn, but screen readers read them.
+void MainWindow::nameStates()
+{
+    auto name = [](bool on) { return (LPWSTR)loc::t(on ? IDS_MENU_ACTIVE : IDS_MENU_INACTIVE); };
+    // Only when it changes: every new text is spoken while the button has the focus.
+    wchar_t old[64] = L"";
+    GetWindowTextW(power_, old, ARRAYSIZE(old));
+    if (lstrcmpW(old, name(settings_.globalEnabled())) != 0)
+        SetWindowTextW(power_, name(settings_.globalEnabled()));
+    for (int i = 0; i < ListView_GetItemCount(list_); ++i) {
+        LVITEMW it{};
+        it.mask = LVIF_PARAM;
+        it.iItem = i;
+        ListView_GetItem(list_, &it);
+        auto t = engine_.tracked().find((HWND)it.lParam);
+        const bool on = t == engine_.tracked().end() || settings_.isManaged(t->second.disableKey());
+        ListView_SetItemText(list_, i, 1, name(on));
+    }
 }
 
 void MainWindow::updateStatus()
@@ -564,6 +587,7 @@ COLORREF MainWindow::rowColor(HWND h) const
 void MainWindow::setGlobalEnabled(bool on)
 {
     settings_.setGlobalEnabled(on);
+    nameStates();
     InvalidateRect(power_, nullptr, TRUE);
     engine_.refreshAll();
     applyCursorOverlay();
@@ -589,6 +613,13 @@ void MainWindow::toggleWindow(HWND ghost)
         return;
     std::wstring key = it->second.disableKey();
     settings_.setManaged(key, !settings_.isManaged(key));
+    nameStates();
+    // Makes the reader speak the new state of the row the user is on.
+    LVITEMW sel{};
+    sel.mask = LVIF_PARAM;
+    sel.iItem = ListView_GetNextItem(list_, -1, LVNI_SELECTED);
+    if (ListView_GetItem(list_, &sel) && (HWND)sel.lParam == ghost)
+        NotifyWinEvent(EVENT_OBJECT_NAMECHANGE, list_, OBJID_CLIENT, sel.iItem + 1);
     engine_.refreshAll();
     overlay_.refresh(); // a session window switched under the cursor
     InvalidateRect(list_, nullptr, FALSE);

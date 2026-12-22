@@ -18,6 +18,7 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <shellapi.h>
+#include <objbase.h>
 
 #include "Autostart.h"
 #include "Gfx.h"
@@ -84,6 +85,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
         }
     }
 
+    (void)CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); // for the names and states screen readers get
     loc::init();
     gfx::GdiPlus gdiplus;
     INITCOMMONCONTROLSEX icc{sizeof(icc),

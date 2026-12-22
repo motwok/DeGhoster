@@ -33,6 +33,7 @@ target_include_directories(deghoster_core PUBLIC core hook)
 target_link_libraries(deghoster_core PUBLIC user32 gdi32 dwmapi advapi32 shell32 magnification shcore wtsapi32)
 
 add_library(deghoster_ui STATIC
+  ui/Accessible.cpp
   ui/Controls.cpp
   ui/Gfx.cpp
   ui/HoverButton.cpp
