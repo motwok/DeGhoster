@@ -1,6 +1,73 @@
 // Copyright (c) Emmo Emminghaus. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "support.h"
 
+#include <oleacc.h>
+
+#pragma comment(lib, "oleacc.lib")
+#pragma comment(lib, "oleaut32.lib")
+
+// What a screen reader gets for a control.
+struct Told {
+    long role = 0, state = 0;
+    std::wstring name, value;
+};
+
+static Told Ask(HWND h)
+{
+    Told t;
+    IAccessible* a = nullptr;
+    if (FAILED(AccessibleObjectFromWindow(h, (DWORD)OBJID_CLIENT, IID_PPV_ARGS(&a))))
+        return t;
+    VARIANT self{}, v{};
+    self.vt = VT_I4;
+    if (SUCCEEDED(a->get_accRole(self, &v)))
+        t.role = v.lVal;
+    if (SUCCEEDED(a->get_accState(self, &v)))
+        t.state = v.lVal;
+    BSTR s = nullptr;
+    if (a->get_accName(self, &s) == S_OK && s)
+        t.name = s;
+    SysFreeString(s);
+    s = nullptr;
+    if (a->get_accValue(self, &s) == S_OK && s)
+        t.value = s;
+    SysFreeString(s);
+    a->Release();
+    return t;
+}
+
+TEST(Controls, Tell_a_screen_reader_role_state_and_value)
+{
+    HINSTANCE inst = GetModuleHandleW(nullptr);
+    ui::RegisterControls(inst);
+    HWND parent = MakeParent(false);
+    HWND tg = CreateWindowExW(0, ui::kToggleClass, L"Switch", WS_CHILD | WS_VISIBLE, 10, 10, 300, 32, parent, nullptr,
+                              inst, nullptr);
+    HWND sl = CreateWindowExW(0, ui::kSliderClass, L"Zoom", WS_CHILD | WS_VISIBLE, 10, 50, 400, 32, parent, nullptr,
+                              inst, nullptr);
+    SendMessageW(tg, BM_SETCHECK, BST_CHECKED, 0);
+    Told t = Ask(tg);
+    EXPECT_EQ(t.role, ROLE_SYSTEM_CHECKBUTTON);
+    EXPECT_EQ(t.name, L"Switch");
+    EXPECT_TRUE(t.state & STATE_SYSTEM_CHECKED) << "a switch that is on is checked";
+    Key(tg, VK_SPACE);
+    EXPECT_FALSE(Ask(tg).state & STATE_SYSTEM_CHECKED) << "switched off with the keyboard";
+    SetFocus(tg);
+    EXPECT_TRUE(Ask(tg).state & STATE_SYSTEM_FOCUSED) << "the focus is told";
+    EnableWindow(tg, FALSE);
+    EXPECT_TRUE(Ask(tg).state & STATE_SYSTEM_UNAVAILABLE) << "greyed out";
+
+    SendMessageW(sl, ui::SLM_SETRANGE, 100, 600);
+    SendMessageW(sl, ui::SLM_SETPOS, 250, 0);
+    t = Ask(sl);
+    EXPECT_EQ(t.role, ROLE_SYSTEM_SLIDER);
+    EXPECT_EQ(t.name, L"Zoom");
+    EXPECT_EQ(t.value, L"250 %");
+    Key(sl, VK_END);
+    EXPECT_EQ(Ask(sl).value, L"600 %");
+    DestroyWindow(parent);
+}
+
 TEST(Controls, Control)
 {
     HINSTANCE inst = GetModuleHandleW(nullptr);

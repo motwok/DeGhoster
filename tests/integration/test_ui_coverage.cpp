@@ -48,6 +48,35 @@ void ShiftTab()
     keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0);
 }
 
+std::wstring TextOf(HWND control)
+{
+    wchar_t text[64] = L"";
+    SendMessageW(control, WM_GETTEXT, 64, (LPARAM)text);
+    return text;
+}
+
+// The text of a list cell of another process, which has to be read into its memory.
+std::wstring CellText(HWND list, int row, int column)
+{
+    struct Remote {
+        LVITEMW item;
+        wchar_t text[64];
+    } r{};
+    DWORD pid = 0;
+    GetWindowThreadProcessId(list, &pid);
+    HANDLE p = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE, FALSE, pid);
+    auto* there = (Remote*)VirtualAllocEx(p, nullptr, sizeof(Remote), MEM_COMMIT, PAGE_READWRITE);
+    r.item.iSubItem = column;
+    r.item.pszText = there->text;
+    r.item.cchTextMax = 64;
+    WriteProcessMemory(p, there, &r, sizeof(r), nullptr);
+    SendMessageW(list, LVM_GETITEMTEXTW, row, (LPARAM)there);
+    ReadProcessMemory(p, there, &r, sizeof(r), nullptr);
+    VirtualFreeEx(p, there, 0, MEM_RELEASE);
+    CloseHandle(p);
+    return r.text;
+}
+
 // The control id that has the keyboard focus in the thread of `window`; 0 when none has.
 int FocusId(HWND window)
 {
@@ -252,8 +281,10 @@ TEST(UiCoverage, Status_window_works_with_the_keyboard_only)
     Key(VK_HOME);
     Key(VK_SPACE);
     ASSERT_TRUE(cloaked(false)) << "Space in the list did not switch the eye off";
+    EXPECT_EQ(CellText(GetDlgItem(host, kIdcList), 0, 1), L"Inactive") << "the eye's state as text";
     Key(VK_RETURN);
     ASSERT_TRUE(cloaked(true)) << "Enter in the list did not switch the eye on";
+    EXPECT_EQ(CellText(GetDlgItem(host, kIdcList), 0, 1), L"Active");
 
     // The buttons: Enter and Space press them, a letter of their name does not.
     Key(VK_TAB);
@@ -261,19 +292,20 @@ TEST(UiCoverage, Status_window_works_with_the_keyboard_only)
     Key('E');
     Key(VK_RETURN);
     ASSERT_TRUE(cloaked(false)) << "Enter on the power button did not switch off";
+    EXPECT_EQ(TextOf(GetDlgItem(host, kIdcPower)), L"Inactive") << "the power button's name is its state";
     Key(VK_SPACE);
     ASSERT_TRUE(cloaked(true)) << "Space on the power button did not switch on";
+    EXPECT_EQ(TextOf(GetDlgItem(host, kIdcPower)), L"Active");
     const struct {
         int id;
         const wchar_t *cls, *name;
         BYTE close;
-    } buttons[] = {{kIdcSettings, kSettingsClass, L"Settings", VK_ESCAPE}, {kIdcInfo, kInfoClass, L"About", VK_RETURN}};
+    } buttons[] = {{kIdcSettings, kSettingsClass, L"Settings\u2026", VK_ESCAPE},
+                   {kIdcInfo, kInfoClass, L"About\u2026", VK_RETURN}};
     for (const auto& b : buttons) {
         Key(VK_TAB);
         ASSERT_TRUE(FocusReaches(host, b.id));
-        wchar_t name[64] = L"";
-        SendMessageW(GetDlgItem(host, b.id), WM_GETTEXT, 64, (LPARAM)name);
-        EXPECT_EQ(std::wstring(name).find(b.name), 0u) << "the button has no name: " << Narrow(name);
+        EXPECT_EQ(TextOf(GetDlgItem(host, b.id)), b.name);
         Key(VK_RETURN);
         ASSERT_TRUE(WaitFor([&] { return FindWindowExW(nullptr, nullptr, b.cls, nullptr); }, 5000) != nullptr)
             << "Enter on button " << b.id << " did not open its window";

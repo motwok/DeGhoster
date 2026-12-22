@@ -14,6 +14,9 @@ info. All of them work with the keyboard alone.
   high contrast mode.
 - **Settings and info window:** Tab moves between the controls, Space switches, the arrow keys, Page Up, Page
   Down, Home and End move the slider, Esc closes. The focused control has a focus rectangle.
+- **Screen reader:** the buttons have names, the power button and the lines of the list say "Active" or
+  "Inactive", and the switch and the slider in the settings tell their kind, state and value. Changes are
+  spoken.
 - **Display:** follows the light or dark theme and the scaling of each monitor. Right-to-left languages are
   mirrored.
 - **Language:** 27 languages.
@@ -23,13 +26,12 @@ info. All of them work with the keyboard alone.
 
 ## Known limitations
 
-- **Status window with a screen reader:** the power button has no name, and the list does not tell whether the
-  eye of a line is open or crossed out. Workaround: use the tray menu, which has the same switches and passes
-  their state on.
-- **Settings window with a screen reader:** the switch and the slider are drawn by DeGhoster and do not tell
-  assistive technology what kind of control they are or which value they have.
+- **Info window with a screen reader:** the description is spoken when the window opens; the tagline, the
+  copyright and the license line are only painted and cannot be read. The [README](README.md) has the
+  tagline and the license.
 - **High contrast mode:** only the tray menu uses its colors; the windows keep the light or dark theme.
-- **Power button in the status window:** it shows its state only by color. The tray menu shows it as text.
+- **Power button in the status window:** it shows its state only by color. The tray menu shows it as text, and a
+  screen reader reads it.
 - **Diagrams:** the documentation contains Mermaid diagrams, which screen readers may not read in a useful
   way. If the text around a diagram does not say the same, please report it.
 - **Language:** the documentation is in English only.
@@ -53,9 +55,10 @@ promised time for a fix.
 
 ## Tested environments
 
-Keyboard-only use of the three windows, the tray icon and the tray menu is tested on Windows 11. No test with
-a screen reader or a braille display has been done so far, and no conformance with a standard such as WCAG is
-claimed. Reports about what works and what does not are welcome.
+Keyboard-only use of the three windows, the tray icon and the tray menu is tested on Windows 11. The
+same was done with the screen reader NVDA 2026.3.3 in English; what it said was checked in its log, not by
+someone who uses a screen reader every day. No test with Narrator, JAWS or a braille display has been done so
+far, and no conformance with a standard such as WCAG is claimed. Reports about what works and what does not are welcome.
 
 ## Contributing
 
