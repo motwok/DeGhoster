@@ -4,7 +4,7 @@
 # First all tests, the interactive ones included (the VM has a desktop with a real
 # cursor). Then what the tests leave out: owner-draw states that
 # need a real pointer (hover and press are read from the mouse, not from a
-# message), the tray menu picked with the mouse, a real display-scaling change and
+# message), the tray menu picked with the mouse, the tray icon by keyboard, a real display-scaling change and
 # the hard kill. Nobody has to sit in front of it any more - every step is driven
 # here with the real cursor and real system calls. It moves the mouse, changes the
 # display scaling and kills processes, so it belongs in a throwaway VM, not on a
@@ -65,6 +65,12 @@ public static class MD {
   }
   public static void MoveTo(int x, int y) { Aware(); SetCursorPos(x, y); }
   public static void Down(bool right) { mouse_event(right ? 0x0008u : 0x0002u, 0, 0, 0, IntPtr.Zero); }
+  [DllImport("user32.dll")] static extern void keybd_event(byte k,byte s,uint f,IntPtr e);
+  public static void Keys(params byte[] ks) {                       // pressed together
+    foreach (var k in ks) keybd_event(k, 0, 0, IntPtr.Zero);
+    Array.Reverse(ks);
+    foreach (var k in ks) keybd_event(k, 0, 2, IntPtr.Zero);
+  }
   public static void Up(bool right)   { mouse_event(right ? 0x0010u : 0x0004u, 0, 0, 0, IntPtr.Zero); }
 
   // SPI_GETLOGICALDPIOVERRIDE / SPI_SETLOGICALDPIOVERRIDE: the scaling of the
@@ -264,6 +270,49 @@ if (-not $DpiOnly) {
         Report "the narrow status window survived" ([MD]::IsWindow($main))
     }
     Away
+
+    Section 'Step 2b: tray icon with the keyboard'
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    function FocusTrayIcon() {
+        [MD]::Keys(0x5B, 0x42); Start-Sleep -Milliseconds 700            # Win+B: the notification area
+        for ($i = 0; $i -lt 10; $i++) {
+            try { $n = [Windows.Automation.AutomationElement]::FocusedElement.Current.Name } catch { $n = '' }
+            if ($n -like 'DeGhoster*') { return $true }
+            [MD]::Keys(0x27); Start-Sleep -Milliseconds 300              # Right
+        }
+        return $false
+    }
+    function HideMain() {
+        [void][MD]::PostMessage($main, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)   # WM_CLOSE
+        [void](WaitFor { -not [MD]::IsWindowVisible($main) })
+    }
+    if ($tray.ok) {
+        foreach ($k in @(@{ name = 'Enter'; keys = @(0x0D) }, @{ name = 'Space'; keys = @(0x20) })) {
+            HideMain
+            Report "the icon is reached with Win+B and the arrow keys" (FocusTrayIcon)
+            [MD]::Keys([byte[]]$k.keys)
+            Report "$($k.name) on the icon opens the status window" (WaitFor { [MD]::IsWindowVisible($main) })
+        }
+        foreach ($k in @(@{ name = 'the menu key'; keys = @(0x5D) }, @{ name = 'Shift+F10'; keys = @(0x10, 0x79) })) {
+            HideMain
+            Report "the icon is reached with Win+B and the arrow keys" (FocusTrayIcon)
+            [MD]::Keys([byte[]]$k.keys)
+            $open = WaitFor { (OwnWindow '#32768') -ne [IntPtr]::Zero }
+            Report "$($k.name) on the icon opens the menu" $open
+            if (-not $open) { continue }
+            Start-Sleep -Milliseconds 400
+            $m = [MD]::Rect((OwnWindow '#32768')); $i = $tray.rect
+            Report "the menu opens at the icon, not at the mouse" ($m.left -le $i.right -and $m.right -ge $i.left -and
+                $m.bottom -ge ($i.top - 40) -and $m.top -le ($i.bottom + 40))
+            [MD]::Keys(0x28); [MD]::Keys(0x28); Start-Sleep -Milliseconds 300   # down to 'Active'
+            [MD]::Keys(0x20)
+            Report "Space on 'Active' switches off" (WaitFor { (Cloaked $h64) -eq 0 -and (Cloaked $h32) -eq 0 })
+            [MD]::Keys(0x0D)
+            Report "Enter on 'Active' switches on, menu still open" ((WaitFor { (Cloaked $h64) -eq 1 -and (Cloaked $h32) -eq 1 }) -and (OwnWindow '#32768') -ne [IntPtr]::Zero)
+            [MD]::Keys(0x1B)
+            Report "Esc closes the menu" (WaitFor { (OwnWindow '#32768') -eq [IntPtr]::Zero })
+        }
+    }
 }
 
 Section 'Step 3: real display-scaling change'

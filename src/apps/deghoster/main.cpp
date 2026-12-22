@@ -102,6 +102,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
         HWND settings = SettingsWindow::ActiveHandle();
         if (settings && IsDialogMessageW(settings, &m))
             continue;
+        if (window.dialogMessage(&m))
+            continue;
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }

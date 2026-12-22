@@ -17,6 +17,7 @@
 
 #pragma once
 #include <windows.h>
+#include "FocusKeeper.h"
 #include "Theme.h"
 
 // Dark-mode "About" popup (TaskDialog has no dark theming). Modeless, single-instance.
@@ -37,6 +38,7 @@ private:
     HBRUSH brush_ = nullptr;
     HICON icon_ = nullptr;
     HFONT uiFont_ = nullptr; // owned: created in WM_CREATE, freed in WM_DESTROY
+    ui::FocusKeeper focus_;
     Theme theme_;
     UINT dpi_ = 96;
     int extra_ = 0;

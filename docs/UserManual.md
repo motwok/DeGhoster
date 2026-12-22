@@ -85,6 +85,10 @@ The ghost icon in the tray is your control center:
 - **Double-click it** to open the status window (the bold *Status Window* entry is the same
   thing).
 
+With the keyboard, press `Win`+`B` and use the arrow keys to get to the icon. `Enter` or `Space`
+opens the status window, the menu key or `Shift`+`F10` opens the menu. In the menu, `Enter` or
+`Space` switches an entry on or off and leaves the menu open; `Esc` closes it.
+
 The menu also has **Settings…**, which opens the settings window.
 
 ## The status window
@@ -110,6 +114,15 @@ click somewhere else.
 
 A ghost window whose program hides it — for example when you minimize WhatsApp — stays in
 the list, **greyed out**, until the program really closes it. It stays harmless meanwhile.
+
+Everything in this window also works with the keyboard:
+
+| Key | What it does |
+|---|---|
+| `Tab`, `Shift`+`Tab` | moves between the list and the buttons |
+| arrow keys, `Home`, `End` | select a line in the list, or move between the buttons |
+| `Space`, `Enter` | switch the eye of the selected line, or press the button |
+| `Esc` | closes the window back to the tray |
 
 ## Turning it on and off
 

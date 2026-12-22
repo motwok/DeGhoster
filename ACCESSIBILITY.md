@@ -1,10 +1,14 @@
 # Accessibility
 
 DeGhoster is a Windows program with a tray icon, a tray menu and three small windows: status, settings and
-info. All functions are in the tray menu, so the status window is not needed to use it.
+info. All of them work with the keyboard alone.
 
 ## Using it
 
+- **Tray icon:** Windows+B and the arrow keys reach it. Enter or Space opens the status window, the menu key
+  or Shift+F10 opens the menu.
+- **Status window:** Tab moves between the list and the buttons, the arrow keys select a line, Space or Enter
+  switches the eye of the selected line or presses the button, Esc closes. The focused button has a frame.
 - **Tray menu:** a Windows menu with the main switch, one entry per detected window, settings, info and exit.
   The state of the switches is passed on to assistive technology, and the menu uses the system colors in
   high contrast mode.
@@ -19,9 +23,9 @@ info. All functions are in the tray menu, so the status window is not needed to 
 
 ## Known limitations
 
-- **Status window needs a mouse:** its buttons and the eye icons in the list cannot be reached with the
-  keyboard, and the buttons have no name for a screen reader. Workaround: use the tray menu, which has the
-  same functions.
+- **Status window with a screen reader:** the power button has no name, and the list does not tell whether the
+  eye of a line is open or crossed out. Workaround: use the tray menu, which has the same switches and passes
+  their state on.
 - **Settings window with a screen reader:** the switch and the slider are drawn by DeGhoster and do not tell
   assistive technology what kind of control they are or which value they have.
 - **High contrast mode:** only the tray menu uses its colors; the windows keep the light or dark theme.
@@ -49,9 +53,9 @@ promised time for a fix.
 
 ## Tested environments
 
-No test with a screen reader, a braille display or keyboard-only use has been done so far, and no
-conformance with a standard such as WCAG is claimed. Reports about what works and what does not are
-welcome.
+Keyboard-only use of the three windows, the tray icon and the tray menu is tested on Windows 11. No test with
+a screen reader or a braille display has been done so far, and no conformance with a standard such as WCAG is
+claimed. Reports about what works and what does not are welcome.
 
 ## Contributing
 

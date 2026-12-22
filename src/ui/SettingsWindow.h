@@ -18,6 +18,7 @@
 #pragma once
 #include <windows.h>
 #include "Settings.h"
+#include "FocusKeeper.h"
 #include "Theme.h"
 
 // Modeless, single-instance settings window (Specification.md section 10.6).
@@ -55,6 +56,7 @@ private:
     HWND auto_ = nullptr, zoom_ = nullptr, close_ = nullptr;
     HFONT uiFont_ = nullptr, titleFont_ = nullptr;
     HBRUSH brush_ = nullptr;
+    ui::FocusKeeper focus_;
     Theme theme_;
     UINT dpi_ = 96;
 

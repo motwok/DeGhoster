@@ -29,7 +29,7 @@
 // high contrast - using the system menu font and metrics at the DPI of the
 // monitor it opens on, so it looks like a native menu in either theme.
 //
-// Toggle items flip in place: clicking one (or pressing Enter on it) runs the
+// Toggle items flip in place: clicking one (or pressing Enter or Space on it) runs the
 // toggle callback and leaves the menu open. The menu only closes when a command
 // is chosen, on Esc, or when it loses the focus (a click elsewhere, another
 // window taking the foreground).
