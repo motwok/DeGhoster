@@ -100,6 +100,9 @@ TEST(Windows, SettingsWindow)
     if (info) {
         HWND ok = GetDlgItem(info, IDOK);
         EXPECT_TRUE(GetFocus() == ok) << "the About window opens with the focus on OK";
+        SendMessageW(info, WM_ACTIVATE, WA_INACTIVE, 0);
+        SetFocus(info);
+        EXPECT_TRUE(GetFocus() == ok) << "coming back to the About window returns to the control left";
         // The frame shows once the keyboard is used, and changes the button's look.
         auto frame = [&]() {
             RedrawWindow(ok, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
