@@ -318,6 +318,9 @@ void SettingsWindow::drawCloseButton(const DRAWITEMSTRUCT* d)
 
 LRESULT SettingsWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
 {
+    if (focus_.handle(hwnd_, msg, wp))
+        return 0;
+
     switch (msg) {
     case WM_CREATE:
         createControls();

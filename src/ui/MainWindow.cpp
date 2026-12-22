@@ -45,9 +45,11 @@ namespace {
 constexpr wchar_t kClass[] = L"DeGhosterMainWindow";
 
 constexpr UINT WM_TRAY = WM_APP + 0x40;
-// Posted by the list subclass below when the eye cell was clicked.
+// Posted by the list subclass below when an eye was clicked or switched by key.
 constexpr UINT WM_EYE_TOGGLE = WM_APP + 0x41;
 constexpr UINT_PTR kListSubclassId = 1;
+constexpr UINT_PTR kButtonSubclassId = 2; // 1 is the hover subclass
+constexpr LPARAM kKeyRepeat = 1 << 30;    // WM_KEYDOWN: the key was down already
 constexpr UINT_PTR kPendingTimer = 1;
 // Re-adds the tray icon after the shell refused it (busy at logon).
 constexpr UINT_PTR kTrayRetryTimer = 2;
@@ -71,6 +73,36 @@ UINT quitExistingMsg()
     return m;
 }
 
+// Asks the dialog keyboard handling to leave Enter to the control.
+bool AsksForEnter(UINT msg, LPARAM lp)
+{
+    return msg == WM_GETDLGCODE && lp && ((const MSG*)lp)->wParam == VK_RETURN;
+}
+
+void PostEyeToggle(HWND list, int item)
+{
+    LVITEMW it{};
+    it.mask = LVIF_PARAM;
+    it.iItem = item;
+    if (ListView_GetItem(list, &it))
+        PostMessageW(GetParent(list), WM_EYE_TOGGLE, (WPARAM)it.lParam, 0);
+}
+
+// Space presses a button by itself. Enter does so only for a dialog's default
+// button, which an owner-drawn one cannot be, so it is handled here. A key held
+// down presses once.
+LRESULT CALLBACK ButtonProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR)
+{
+    if (AsksForEnter(msg, lp))
+        return DefSubclassProc(h, msg, wp, lp) | DLGC_WANTMESSAGE;
+    if (msg == WM_KEYDOWN && wp == VK_RETURN) {
+        if (!(lp & kKeyRepeat))
+            PostMessageW(GetParent(h), WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(h), BN_CLICKED), (LPARAM)h);
+        return 0;
+    }
+    return DefSubclassProc(h, msg, wp, lp);
+}
+
 // The list view swallows the click that activates an inactive window: it emits no
 // NM_CLICK for it, so the eye needed a second click whenever the window was not
 // already in front. A subclass sees the raw button messages whatever the control
@@ -78,6 +110,8 @@ UINT quitExistingMsg()
 //
 // The refdata carries the cell the press started on (item + 1, or 0 for "not the
 // eye"), so a press that drifts off the cell before release does not toggle.
+//
+// Space and Enter switch the eye of the selected row.
 LRESULT CALLBACK ListProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR ref)
 {
     if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP) {
@@ -90,15 +124,18 @@ LRESULT CALLBACK ListProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWOR
         if (msg == WM_LBUTTONDOWN) {
             SetWindowSubclass(h, ListProc, kListSubclassId, cell);
         } else {
-            if (cell && cell == ref) {
-                LVITEMW it{};
-                it.mask = LVIF_PARAM;
-                it.iItem = ht.iItem;
-                if (ListView_GetItem(h, &it))
-                    PostMessageW(GetParent(h), WM_EYE_TOGGLE, (WPARAM)it.lParam, 0);
-            }
+            if (cell && cell == ref)
+                PostEyeToggle(h, ht.iItem);
             SetWindowSubclass(h, ListProc, kListSubclassId, 0);
         }
+    }
+    if (AsksForEnter(msg, lp))
+        return DefSubclassProc(h, msg, wp, lp) | DLGC_WANTMESSAGE;
+    if ((msg == WM_KEYDOWN || msg == WM_CHAR) && (wp == VK_SPACE || wp == VK_RETURN)) {
+        // The character of the key is dropped, or the list would search for it.
+        if (msg == WM_KEYDOWN && !(lp & kKeyRepeat))
+            PostEyeToggle(h, ListView_GetNextItem(h, -1, LVNI_SELECTED));
+        return 0;
     }
     return DefSubclassProc(h, msg, wp, lp);
 }
@@ -212,8 +249,11 @@ bool MainWindow::create(HINSTANCE inst, bool startHidden)
     applyTheme(); // before ShowWindow, so the first paint has real colours
     // Autostart (--taskbar) launches straight to the tray; the window is created
     // hidden and the user opens it from the tray icon when they want it.
-    if (!startHidden)
+    if (!startHidden) {
+        SendMessageW(h, WM_CHANGEUISTATE, UIS_INITIALIZE, 0);
         ShowWindow(h, SW_SHOW);
+        SetFocus(list_);
+    }
     layout();
     UpdateWindow(h);
 
@@ -256,24 +296,30 @@ LRESULT CALLBACK MainWindow::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 
 void MainWindow::onCreate()
 {
-    DWORD bs = WS_CHILD | WS_VISIBLE | BS_OWNERDRAW;
-    power_ = CreateWindowW(L"BUTTON", L"", bs, 0, 0, 0, 0, hwnd_, (HMENU)IDC_POWER, inst_, nullptr);
-    info_ = CreateWindowW(L"BUTTON", L"", bs, 0, 0, 0, 0, hwnd_, (HMENU)IDC_INFO, inst_, nullptr);
-    exit_ = CreateWindowW(L"BUTTON", L"", bs, 0, 0, 0, 0, hwnd_, (HMENU)IDC_EXIT, inst_, nullptr);
-    gear_ = CreateWindowW(L"BUTTON", L"", bs, 0, 0, 0, 0, hwnd_, (HMENU)IDC_SETTINGS, inst_, nullptr);
-    ui::EnableHover(power_);
-    ui::EnableHover(info_);
-    ui::EnableHover(exit_);
-    ui::EnableHover(gear_);
+    // Created in the order Tab visits them. The groups keep the arrow keys within
+    // the toolbar. The buttons draw only a glyph; their text is the name a screen
+    // reader reads.
+    DWORD bs = WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW;
+    power_ = CreateWindowW(L"BUTTON", L"", bs | WS_GROUP, 0, 0, 0, 0, hwnd_, (HMENU)IDC_POWER, inst_, nullptr);
+    gear_ =
+        CreateWindowW(L"BUTTON", loc::t(IDS_MENU_SETTINGS), bs, 0, 0, 0, 0, hwnd_, (HMENU)IDC_SETTINGS, inst_, nullptr);
+    info_ = CreateWindowW(L"BUTTON", loc::t(IDS_MENU_INFO), bs, 0, 0, 0, 0, hwnd_, (HMENU)IDC_INFO, inst_, nullptr);
+    exit_ = CreateWindowW(L"BUTTON", loc::t(IDS_MENU_QUIT), bs, 0, 0, 0, 0, hwnd_, (HMENU)IDC_EXIT, inst_, nullptr);
+    for (HWND b : {power_, gear_, info_, exit_}) {
+        ui::EnableHover(b);
+        SetWindowSubclass(b, ButtonProc, kButtonSubclassId, 0);
+    }
 
     list_ = CreateWindowExW(0, WC_LISTVIEWW, L"",
                             // LVS_SHAREIMAGELISTS: rowSizer_ belongs to us and is freed in
                             // applyFont()/~MainWindow. Without it the control destroys the
                             // image list on teardown and those calls hit a freed handle.
-                            WS_CHILD | WS_VISIBLE | LVS_REPORT | LVS_SINGLESEL | LVS_NOSORTHEADER | LVS_SHAREIMAGELISTS,
+                            WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_GROUP | LVS_REPORT | LVS_SINGLESEL |
+                                LVS_NOSORTHEADER | LVS_SHAREIMAGELISTS,
                             0, 0, 0, 0, hwnd_, (HMENU)IDC_LIST, inst_, nullptr);
     ListView_SetExtendedListViewStyle(list_, LVS_EX_DOUBLEBUFFER);
     SetWindowSubclass(list_, ListProc, kListSubclassId, 0);
+    focus_.set(list_);
     LVCOLUMNW col{};
     col.mask = LVCF_TEXT | LVCF_WIDTH;
     col.pszText = (LPWSTR)loc::t(IDS_COL_WINDOW);
@@ -368,7 +414,8 @@ std::vector<std::pair<std::wstring, HWND>> MainWindow::sortedRows() const
 void MainWindow::rebuildList()
 {
     // Remember the selected ghost so a rebuild (fired on every add/remove) doesn't
-    // drop the user's selection.
+    // drop the user's selection. If that one is gone, the row that took its place is
+    // selected: without a selected row the keyboard would have nothing to act on.
     HWND selected = nullptr;
     int sel = ListView_GetNextItem(list_, -1, LVNI_SELECTED);
     if (sel >= 0) {
@@ -388,11 +435,12 @@ void MainWindow::rebuildList()
         it.lParam = (LPARAM)r.second;
         it.pszText = (LPWSTR)r.first.c_str();
         int idx = ListView_InsertItem(list_, &it);
-        if (r.second == selected && idx >= 0) {
-            ListView_SetItemState(list_, idx, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
-            ListView_EnsureVisible(list_, idx, FALSE);
-        }
+        if (r.second == selected)
+            sel = idx;
     }
+    sel = std::clamp(sel, 0, std::max(0, (int)rows.size() - 1));
+    ListView_SetItemState(list_, sel, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+    ListView_EnsureVisible(list_, sel, FALSE);
     sizeListColumns(); // a new vertical scrollbar may have narrowed the client area
 }
 
@@ -442,6 +490,15 @@ void MainWindow::drawButton(const DRAWITEMSTRUCT* d)
         gfx::DrawGlyph(d->hDC, rc, glyph::Exit, hot ? theme_.exitHot : theme_.exit, gl);
     } else if (d->CtlID == IDC_SETTINGS) {
         gfx::DrawGlyph(d->hDC, rc, glyph::Settings, hot ? theme_.settingsHot : theme_.settings, gl);
+    }
+
+    if ((d->itemState & ODS_FOCUS) && !(d->itemState & ODS_NOFOCUSRECT)) {
+        HBRUSH fr = CreateSolidBrush(theme_.fore);
+        for (int i = 0; i < S(2); ++i) {
+            FrameRect(d->hDC, &rc, fr);
+            InflateRect(&rc, -1, -1);
+        }
+        DeleteObject(fr);
     }
 }
 
@@ -539,10 +596,22 @@ void MainWindow::toggleWindow(HWND ghost)
 
 void MainWindow::showWindow()
 {
+    // Opened with the mouse, it shows no focus frames until a key is used.
+    if (!IsWindowVisible(hwnd_))
+        SendMessageW(hwnd_, WM_CHANGEUISTATE, UIS_INITIALIZE, 0);
     ShowWindow(hwnd_, SW_SHOW);
     if (IsIconic(hwnd_))
         ShowWindow(hwnd_, SW_RESTORE);
     SetForegroundWindow(hwnd_);
+    // Hidden, it can already be the active window (it owns the tray menu). Then
+    // showing it moves no focus.
+    if (GetFocus() == hwnd_)
+        SendMessageW(hwnd_, WM_SETFOCUS, 0, 0);
+}
+
+bool MainWindow::dialogMessage(MSG* m)
+{
+    return IsWindowVisible(hwnd_) && IsDialogMessageW(hwnd_, m);
 }
 
 void MainWindow::addTray()
@@ -591,10 +660,24 @@ void MainWindow::warnHooksMissing()
     nid_.dwInfoFlags = 0;
 }
 
-void MainWindow::showTrayMenu()
+// At the mouse for a click on the icon. The shell reports a key on the icon as the
+// same message, but then the mouse is somewhere else: open at the icon.
+POINT MainWindow::trayMenuPoint() const
 {
     POINT pt;
     GetCursorPos(&pt);
+    NOTIFYICONIDENTIFIER id{sizeof(id)};
+    id.hWnd = hwnd_;
+    id.uID = nid_.uID;
+    RECT icon{};
+    if (SUCCEEDED(Shell_NotifyIconGetRect(&id, &icon)) && !IsRectEmpty(&icon) && !PtInRect(&icon, pt))
+        pt = {(icon.left + icon.right) / 2, icon.top};
+    return pt;
+}
+
+void MainWindow::showTrayMenu()
+{
+    const POINT pt = trayMenuPoint();
     PopupMenu m;
     m.addCommand(IDM_SHOW, loc::t(IDS_MENU_STATUS), true);
     bool on = settings_.globalEnabled();
@@ -651,6 +734,8 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
     LRESULT menuResult = 0;
     if (PopupMenu::OwnerMessage(msg, wp, lp, menuResult))
         return menuResult;
+    if (focus_.handle(hwnd_, msg, wp))
+        return 0;
 
     switch (msg) {
     case WM_CREATE:
@@ -706,6 +791,9 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
             return 0;
         case IDC_EXIT:
             DestroyWindow(hwnd_);
+            return 0;
+        case IDCANCEL: // Esc, via IsDialogMessage
+            SendMessageW(hwnd_, WM_CLOSE, 0, 0);
             return 0;
         }
         return 0;
@@ -776,6 +864,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
 
     case WM_CLOSE: // closing the window only hides it; the app lives on in the tray
         ShowWindow(hwnd_, SW_HIDE);
+        focus_.set(list_); // opened again, it starts at the list
         return 0;
 
     case WM_DESTROY:

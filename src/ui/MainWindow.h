@@ -24,6 +24,7 @@
 #include "Settings.h"
 #include "GhostEngine.h"
 #include "CursorOverlay.h"
+#include "FocusKeeper.h"
 
 // Tray app + status window: ghost list with per-window eye toggle, power/info/exit
 // toolbar, tray menu.
@@ -35,6 +36,10 @@ public:
     // startHidden keeps the main window in the tray on launch (used by autostart,
     // via the --taskbar flag) instead of popping it open.
     bool create(HINSTANCE, bool startHidden = false);
+
+    // Tab, Enter, Esc and the arrow keys in the status window, for the message loop.
+    // True: the message was one of them and is done.
+    bool dialogMessage(MSG*);
 
     // If an instance is already running, bring its window to the front. Returns
     // true if one was found (the new process should then exit).
@@ -67,6 +72,7 @@ private:
 
     void showWindow();
     void showTrayMenu();
+    POINT trayMenuPoint() const;
     void addTray();
     void retryTray();        // timer: re-add a tray icon the shell refused
     void warnHooksMissing(); // balloon when the x64 hook DLL failed to load
@@ -87,6 +93,7 @@ private:
     UINT taskbarCreatedMsg_ = 0; // "TaskbarCreated" broadcast: re-add the tray icon
     int trayRetries_ = 0;
 
+    ui::FocusKeeper focus_;
     Theme theme_;
     Settings settings_;
     GhostEngine engine_;

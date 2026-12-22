@@ -134,9 +134,10 @@ TEST(PopupMenu, Basics)
                 noneAction = MenuChar(hm, L'z');
                 noteAction = MenuChar(hm, L'n');
 
-                // Enter on the highlighted toggle flips it and keeps the menu open;
+                // Enter or Space on the highlighted toggle flips it and keeps the menu open;
                 // then "q" picks Quit, the only item starting with it.
                 PostMessageW(w, WM_KEYDOWN, VK_RETURN, 0);
+                PostMessageW(w, WM_KEYDOWN, VK_SPACE, 0);
                 PostMessageW(w, WM_CHAR, L'q', 0);
             },
             [&](UINT id) {
@@ -154,7 +155,8 @@ TEST(PopupMenu, Basics)
             << "a letter of two items selects the next one after the highlight";
         EXPECT_TRUE(noneAction == MNC_IGNORE) << "a letter of no item is ignored";
         EXPECT_TRUE(noteAction == MNC_IGNORE) << "a note is never picked by its letter";
-        EXPECT_TRUE(toggled.size() == 1 && toggled[0] == kActive) << "Enter on a toggle runs the toggle callback";
+        EXPECT_TRUE(toggled == std::vector<UINT>({kActive, kActive}))
+            << "Enter and Space on a toggle run the toggle callback";
         EXPECT_TRUE(kept) << "the menu stays open while a toggle flips";
         EXPECT_TRUE(cmd == kQuit) << "the command chosen by its letter is returned";
     }

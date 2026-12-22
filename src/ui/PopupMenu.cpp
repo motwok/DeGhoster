@@ -487,7 +487,7 @@ bool PopupMenu::filter(const MSG& m)
         // The menu loop routes the mouse through the owner window with screen
         // coordinates, so the message's own point is the one to test.
         pos = MenuItemFromPoint(nullptr, menu_, m.pt);
-    } else if (m.message == WM_KEYDOWN && m.wParam == VK_RETURN) {
+    } else if (m.message == WM_KEYDOWN && (m.wParam == VK_RETURN || m.wParam == VK_SPACE)) {
         pos = hotItem();
     } else {
         return false;
@@ -495,7 +495,7 @@ bool PopupMenu::filter(const MSG& m)
     if (pos < 0 || pos >= (int)items_.size() || items_[pos]->kind != Kind::Toggle)
         return false;
 
-    // Swallowing the release (or the Enter) is what keeps the menu open.
+    // Swallowing the release (or the key) is what keeps the menu open.
     if (onToggle_)
         onToggle_(items_[pos]->id);
     if (menuWnd_)

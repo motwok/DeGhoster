@@ -126,8 +126,10 @@ void InfoWindow::Show(HINSTANCE inst, HWND owner, const Theme& theme, UINT dpi)
     ApplyDarkTitleBar(h, theme.dark);
     int corner = 2; // DWMWCP_ROUND (Win11; ignored on Win10)
     DwmSetWindowAttribute(h, DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(corner));
+    SendMessageW(h, WM_CHANGEUISTATE, UIS_INITIALIZE, 0); // no focus frame when opened with the mouse
     ShowWindow(h, SW_SHOW);
     UpdateWindow(h);
+    SetFocus(self->ok_);
 }
 
 LRESULT CALLBACK InfoWindow::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
@@ -236,6 +238,9 @@ void InfoWindow::paint(HDC hdc)
 
 LRESULT InfoWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
 {
+    if (focus_.handle(hwnd_, msg, wp))
+        return 0;
+
     switch (msg) {
     case WM_CREATE:
         brush_ = CreateSolidBrush(theme_.back);
@@ -317,6 +322,11 @@ LRESULT InfoWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         SetTextColor(d->hDC, theme_.fore);
         HFONT of = (HFONT)SelectObject(d->hDC, uiFont_);
         DrawTextW(d->hDC, L"OK", -1, &d->rcItem, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        if ((d->itemState & ODS_FOCUS) && !(d->itemState & ODS_NOFOCUSRECT)) {
+            RECT fr = d->rcItem;
+            InflateRect(&fr, -S(3), -S(3));
+            DrawFocusRect(d->hDC, &fr);
+        }
         SelectObject(d->hDC, of);
         return TRUE;
     }

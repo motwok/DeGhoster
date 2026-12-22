@@ -47,6 +47,13 @@ TEST(Windows, SettingsWindow)
     EXPECT_TRUE(settings.cursorOverlayAuto() && !IsWindowEnabled(zoom))
         << "switching Auto on greys the slider out again";
 
+    // Leaving the window and coming back keeps the focus on its control.
+    SetFocus(close);
+    SendMessageW(w, WM_ACTIVATE, WA_INACTIVE, 0);
+    SetFocus(w);
+    EXPECT_TRUE(GetFocus() == close) << "coming back to the settings window returns to the control left";
+    SetFocus(autoSw);
+
     settings.setGlobalEnabled(false);
     SettingsWindow::Sync();
     EXPECT_TRUE(!IsWindowEnabled(autoSw) && !IsWindowEnabled(zoom)) << "global off greys out the section";
@@ -91,6 +98,27 @@ TEST(Windows, SettingsWindow)
     HWND info = InfoWindow::ActiveHandle();
     EXPECT_TRUE(info != nullptr) << "the About window opens";
     if (info) {
+        HWND ok = GetDlgItem(info, IDOK);
+        EXPECT_TRUE(GetFocus() == ok) << "the About window opens with the focus on OK";
+        SendMessageW(info, WM_ACTIVATE, WA_INACTIVE, 0);
+        SetFocus(info);
+        EXPECT_TRUE(GetFocus() == ok) << "coming back to the About window returns to the control left";
+        // The frame shows once the keyboard is used, and changes the button's look.
+        auto frame = [&]() {
+            RedrawWindow(ok, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+            HDC dc = GetDC(ok);
+            const COLORREF bg = GetPixel(dc, 2, 2);
+            int dots = 0;
+            for (int x = 3; x < 80; ++x)
+                dots += GetPixel(dc, x, 3) != bg;
+            ReleaseDC(ok, dc);
+            return dots > 10;
+        };
+        SendMessageW(info, WM_CHANGEUISTATE, MAKEWPARAM(UIS_SET, UISF_HIDEFOCUS), 0);
+        EXPECT_TRUE(!frame()) << "no focus frame while the mouse is used";
+        SendMessageW(info, WM_CHANGEUISTATE, MAKEWPARAM(UIS_CLEAR, UISF_HIDEFOCUS), 0);
+        EXPECT_TRUE(frame()) << "OK shows the focus";
+
         GetWindowRect(info, &r);
         SendMessageW(info, WM_DPICHANGED, MAKEWPARAM(144, 144), (LPARAM)&r);
         RedrawWindow(info, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
